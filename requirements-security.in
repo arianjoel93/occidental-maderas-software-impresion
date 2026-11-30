@@ -1,0 +1,2 @@
+# Tooling used by CI/release to scan the locked application dependencies.
+pip-audit

@@ -222,3 +222,18 @@ class LabelsTest(unittest.TestCase):
             self.assertEqual(db.next_folio(), 2)
             with self.assertRaisesRegex(ValueError, 'positivo'):
                 db.save_settings('USB', design[0], 0)
+
+    def test_schema_migrations_and_foreign_keys_are_enabled(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'labels.sqlite3'
+            LabelStore(path)
+            with sqlite3.connect(path) as connection:
+                versions = [row[0] for row in connection.execute(
+                    'SELECT version FROM schema_migrations ORDER BY version')]
+                self.assertEqual(versions, [1, 2])
+            connection.close()
+            connection = LabelStore(path).connect()
+            try:
+                self.assertEqual(connection.execute('PRAGMA foreign_keys').fetchone()[0], 1)
+            finally:
+                connection.close()

@@ -3,6 +3,7 @@ from dataclasses import replace
 from datetime import datetime
 import shutil
 import os
+import logging
 from pathlib import Path
 import sqlite3
 
@@ -19,9 +20,11 @@ from occidental.labels import (
 from occidental.labelary import label_size, preview_png
 from occidental.occma import FIELDS as OCCMA_FIELDS
 from occidental.printers import default_printer, list_printers, printer_port, submit
+from occidental.updater import UpdateError, check_for_update, download_verified_installer, launch_installer
 
 
 APP_NAME = 'Control de impresión Accidental Maderas y Derivados'
+logger = logging.getLogger(__name__)
 RESOURCES = Path(__file__).resolve().with_name('resources')
 INK = '#22272B'
 MUTED = '#586169'
@@ -208,6 +211,7 @@ class LabelApp:
             self.toolbar_band,
             ft.Container(self.content, expand=True, padding=ft.Padding.all(22), bgcolor=WORKSPACE),
         )
+        self.page.run_task(self.check_for_updates, None, silent=True)
 
     def dismiss_notice(self, _):
         self.toast.visible = False
@@ -240,6 +244,57 @@ class LabelApp:
 
     def close(self):
         self.page.pop_dialog()
+
+    async def check_for_updates(self, _, silent=False):
+        if os.environ.get('OCCIDENTAL_DISABLE_UPDATES') == '1':
+            return
+        try:
+            release = await asyncio.to_thread(check_for_update)
+        except (UpdateError, OSError, UnicodeError) as error:
+            logger.warning('Update check failed: %s', error)
+            if not silent:
+                self.notice('No se pudo comprobar si hay una versión nueva.', kind='warning', heading='Actualización')
+            return
+        if release is None:
+            if not silent:
+                self.notice('Ya tienes la versión más reciente.', heading='Actualización')
+            return
+
+        self.dialog(
+            f'Actualización disponible · {release.version}',
+            ft.Text('Se descargará el instalador firmado y se comprobarán sus hashes antes de ejecutarlo.', selectable=True),
+            [
+                action('Más tarde', lambda event: self.close()),
+                action('Descargar y actualizar', lambda event: self.page.run_task(self.download_update, release), primary=True),
+            ],
+        )
+
+    async def download_update(self, release):
+        self.close()
+        self.notice(f'Descargando la versión {release.version}…', heading='Actualización')
+        try:
+            installer = await asyncio.to_thread(download_verified_installer, release)
+        except (UpdateError, OSError, UnicodeError) as error:
+            logger.warning('Update download failed: %s', error)
+            self.notice('El instalador no pasó las comprobaciones de seguridad.', kind='error', heading='Actualización cancelada')
+            return
+
+        self.dialog(
+            'Instalador verificado',
+            ft.Text('El instalador tiene un SHA-256 y una firma Authenticode válidos. Al continuar se cerrará la app para actualizarla.', selectable=True),
+            [
+                action('Cancelar', lambda event: self.close()),
+                action('Cerrar y actualizar', lambda event: self.start_update(installer), primary=True),
+            ],
+        )
+
+    def start_update(self, installer):
+        self.close()
+        try:
+            launch_installer(installer)
+        except OSError as error:
+            logger.exception('Could not launch update installer')
+            self.notice(f'No se pudo iniciar el instalador: {error}', kind='error', heading='Actualización cancelada')
 
     def dialog(self, heading, content, actions, *, max_height=None, footer_gap=0):
         vertical_inset = max(24, ((self.page.height or 0) - max_height) / 2) if max_height else 24
@@ -1149,6 +1204,7 @@ class LabelApp:
             ft.Row([
                 action('Ver guía rápida', lambda _: self.page.run_task(tabs.move_to, 0), ft.Icons.MENU_BOOK, primary=True),
                 action('Guardar manual en PDF', save_manual, ft.Icons.DOWNLOAD_OUTLINED),
+                action('Buscar actualizaciones', lambda _: self.page.run_task(self.check_for_updates, None), ft.Icons.UPDATE),
                 action('Contactar soporte', lambda _: self.page.run_task(tabs.move_to, 2), ft.Icons.SUPPORT_AGENT),
             ], wrap=True),
             tabs,

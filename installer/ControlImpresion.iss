@@ -1,7 +1,9 @@
 ﻿#define AppName "Control de impresión Accidental Maderas y Derivados"
 #define AppPublisher "Corporación Tectronic S.A. de C.V."
 #define AppEmail "soporte@tectronic.mx"
-#define AppVersion "1.0.9"
+#ifndef AppVersion
+#define AppVersion "1.1.0"
+#endif
 #define AppExe "OccidentalMaderas.exe"
 
 [Setup]
@@ -15,6 +17,9 @@ DefaultDirName={localappdata}\Programs\Tectronic\Control de impresion Maderas
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+AppMutex=OccidentalMaderas
+CloseApplications=force
+RestartApplications=yes
 MinVersion=10.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -26,7 +31,7 @@ OutputBaseFilename=Control_Impresion_Accidental_Maderas_Setup
 SetupIconFile=control-impresion.ico
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExe}
-VersionInfoVersion=1.0.9.0
+VersionInfoVersion={#AppVersion}.0
 VersionInfoCompany={#AppPublisher}
 VersionInfoDescription=Instalador de {#AppName}
 VersionInfoProductName={#AppName}
@@ -40,7 +45,9 @@ Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Fl
 
 [Files]
 Source: "..\dist-flet\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
+#ifexist "..\dist-flet\catalogo-inicial.sqlite3"
 Source: "..\dist-flet\catalogo-inicial.sqlite3"; DestDir: "{localappdata}\Occidental Maderas"; DestName: "etiquetas.sqlite3"; Flags: onlyifdoesntexist uninsneveruninstall
+#endif
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"

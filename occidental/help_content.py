@@ -1,6 +1,6 @@
 """Release information and operator guidance."""
 
-VERSION = '1.0.9'
+VERSION = '1.1.0'
 PUBLISHER = 'Corporación Tectronic S.A. de C.V.'
 SUPPORT_EMAIL = 'soporte@tectronic.mx'
 SUPPORT_PHONE = '+52 1 33 1940 6154'

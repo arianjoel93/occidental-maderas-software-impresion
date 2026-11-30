@@ -4,12 +4,18 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from hashlib import sha256
 import json
+import logging
 from pathlib import Path
 import re
 import sqlite3
 import unicodedata
 
 from occidental.occma import DESIGN_NAME, FIELDS as OCCMA_FIELDS, PREVIOUS_ZPLS, ZPL as OCCMA_ZPL
+from occidental.security import BackupError, maybe_backup_database, protect_database_path
+
+
+logger = logging.getLogger(__name__)
+SCHEMA_VERSION = 2
 
 @dataclass(frozen=True)
 class Item:
@@ -278,26 +284,18 @@ def render(source, language, item, folio, *, timestamp=None):
 class LabelStore:
     def __init__(self, path):
         self.path = path
+        self.backup_dir = path.parent / 'backups'
+        existed = path.exists()
         path.parent.mkdir(parents=True, exist_ok=True)
+        if existed:
+            try:
+                maybe_backup_database(self.path, self.backup_dir)
+            except BackupError:
+                logger.exception('Automatic SQLite backup failed')
+                raise
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
-            db.execute('CREATE TABLE IF NOT EXISTS products (sku TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL)')
-            if not any(column[1] == 'attributes' for column in db.execute('PRAGMA table_info(products)')):
-                db.execute("ALTER TABLE products ADD COLUMN attributes TEXT NOT NULL DEFAULT '{}'")
-            db.execute('CREATE TABLE IF NOT EXISTS catalog_fields (key TEXT PRIMARY KEY, label TEXT NOT NULL)')
-            db.execute('CREATE TABLE IF NOT EXISTS designs (name TEXT PRIMARY KEY, language TEXT NOT NULL, source TEXT NOT NULL)')
-            db.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
-            db.execute('''CREATE TABLE IF NOT EXISTS print_jobs (
-                id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, printer TEXT NOT NULL,
-                status TEXT NOT NULL, windows_job TEXT, reprint INTEGER NOT NULL DEFAULT 0
-            )''')
-            db.execute('''CREATE TABLE IF NOT EXISTS print_labels (
-                id INTEGER PRIMARY KEY, job_id INTEGER NOT NULL REFERENCES print_jobs(id),
-                folio TEXT NOT NULL, sku TEXT NOT NULL, product TEXT NOT NULL, copies INTEGER NOT NULL,
-                qr TEXT, payload BLOB NOT NULL
-            )''')
-            db.execute('CREATE INDEX IF NOT EXISTS print_labels_folio ON print_labels(folio)')
-            db.execute('CREATE INDEX IF NOT EXISTS print_labels_qr ON print_labels(qr)')
+            self._migrate(db)
             db.executemany("UPDATE designs SET source=? WHERE name=? AND language='ZPL' AND source=?",
                            ((OCCMA_ZPL, DESIGN_NAME, prior) for prior in PREVIOUS_ZPLS))
             db.execute("INSERT OR IGNORE INTO settings VALUES ('next_folio', '1')")
@@ -305,9 +303,53 @@ class LabelStore:
             if not seeded:
                 db.execute('INSERT OR IGNORE INTO designs VALUES (?, ?, ?)', ('Etiqueta base ZPL', 'ZPL', DEFAULT_ZPL))
                 db.execute("INSERT INTO settings VALUES ('designs_initialized', '1')")
+        protect_database_path(path.parent)
+        protect_database_path(path)
+
+    def _migrate(self, db):
+        db.execute('''CREATE TABLE IF NOT EXISTS schema_migrations (
+            version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL
+        )''')
+        applied = {row[0] for row in db.execute('SELECT version FROM schema_migrations')}
+        if 1 not in applied:
+            db.execute('CREATE TABLE IF NOT EXISTS products (sku TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL)')
+            db.execute('CREATE TABLE IF NOT EXISTS catalog_fields (key TEXT PRIMARY KEY, label TEXT NOT NULL)')
+            db.execute('CREATE TABLE IF NOT EXISTS designs (name TEXT PRIMARY KEY, language TEXT NOT NULL, source TEXT NOT NULL)')
+            db.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+            db.execute("INSERT INTO schema_migrations VALUES (1, ?)",
+                       (datetime.now().astimezone().isoformat(timespec='seconds'),))
+        if 2 not in applied:
+            if not any(column[1] == 'attributes' for column in db.execute('PRAGMA table_info(products)')):
+                db.execute("ALTER TABLE products ADD COLUMN attributes TEXT NOT NULL DEFAULT '{}'")
+            db.execute('''CREATE TABLE IF NOT EXISTS print_jobs (
+                id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, printer TEXT NOT NULL,
+                status TEXT NOT NULL, windows_job TEXT, reprint INTEGER NOT NULL DEFAULT 0
+            )''')
+            db.execute('''CREATE TABLE IF NOT EXISTS print_labels (
+                id INTEGER PRIMARY KEY,
+                job_id INTEGER NOT NULL REFERENCES print_jobs(id),
+                folio TEXT NOT NULL, sku TEXT NOT NULL, product TEXT NOT NULL,
+                copies INTEGER NOT NULL, qr TEXT, payload BLOB NOT NULL
+            )''')
+            db.execute('CREATE INDEX IF NOT EXISTS print_labels_folio ON print_labels(folio)')
+            db.execute('CREATE INDEX IF NOT EXISTS print_labels_qr ON print_labels(qr)')
+            db.execute("INSERT INTO schema_migrations VALUES (2, ?)",
+                       (datetime.now().astimezone().isoformat(timespec='seconds'),))
 
     def connect(self):
-        return sqlite3.connect(self.path, timeout=10)
+        database = sqlite3.connect(self.path, timeout=10)
+        database.execute('PRAGMA foreign_keys=ON')
+        database.execute('PRAGMA busy_timeout=10000')
+        return database
+
+    def _backup_before_write(self):
+        if not self.path.exists():
+            return
+        try:
+            maybe_backup_database(self.path, self.backup_dir)
+        except BackupError:
+            logger.exception('Automatic pre-write SQLite backup failed')
+            raise
 
     def products(self):
         with closing(self.connect()) as db:
@@ -322,6 +364,7 @@ class LabelStore:
     def import_products(self, items, *, replace=False, fields=None, expected=None):
         if not items:
             raise ValueError('El archivo no contiene productos.')
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             if expected is not None:
@@ -352,6 +395,7 @@ class LabelStore:
         sku, name, description = sku.strip().upper(), name.strip(), description.strip()
         if not sku or not name:
             raise ValueError('Escribe el SKU y el nombre del producto.')
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             result = db.execute('UPDATE products SET sku=?, name=?, description=?, '
                                 'attributes=json_patch(attributes, ?) WHERE sku=?',
@@ -364,12 +408,14 @@ class LabelStore:
         sku, name = sku.strip().upper(), name.strip()
         if not sku or not name:
             raise ValueError('Escribe el SKU y el nombre del producto.')
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             db.execute('INSERT INTO products (sku, name, description, attributes) VALUES (?, ?, ?, ?)',
                        (sku, name, description.strip(), json.dumps(attributes or {})))
         return sku
 
     def delete_product(self, sku):
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             result = db.execute('DELETE FROM products WHERE sku=?', (sku,))
             if not result.rowcount:
@@ -377,6 +423,7 @@ class LabelStore:
 
     def delete_products(self, skus):
         unique_skus = tuple(dict.fromkeys(skus))
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             result = db.executemany('DELETE FROM products WHERE sku=?',
                                     ((sku,) for sku in unique_skus))
@@ -393,6 +440,7 @@ class LabelStore:
         if not name:
             raise ValueError('Escribe un nombre para el diseño.')
         validate_design(source, language, self.catalog_fields())
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             if original is None:
@@ -405,6 +453,7 @@ class LabelStore:
                 db.execute("UPDATE settings SET value=? WHERE key='design' AND value=?", (name, original))
 
     def delete_design(self, name):
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             db.execute('DELETE FROM designs WHERE name=?', (name,))
             db.execute("DELETE FROM settings WHERE key='design' AND value=?", (name,))
@@ -418,6 +467,7 @@ class LabelStore:
         return set(json.loads(self.setting('hidden_catalog_columns', '[]')))
 
     def save_hidden_catalog_columns(self, columns):
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             db.execute("INSERT OR REPLACE INTO settings VALUES ('hidden_catalog_columns', ?)",
                        (json.dumps(sorted(columns)),))
@@ -425,6 +475,7 @@ class LabelStore:
     def save_settings(self, printer, design, next_folio):
         if type(next_folio) is not int or next_folio < 1:
             raise ValueError('Escribe el siguiente folio como un número entero positivo.')
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             db.executemany('INSERT OR REPLACE INTO settings VALUES (?, ?)',
@@ -440,6 +491,7 @@ class LabelStore:
             raise ValueError(f'Cada trabajo admite entre 1 y {LIMIT} etiquetas.')
         _, language, source = design
         validate_design(source, language, self.catalog_fields())
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             start = int(db.execute("SELECT value FROM settings WHERE key='next_folio'").fetchone()[0])
@@ -506,6 +558,7 @@ class LabelStore:
             return [PrintHistoryEntry(*row) for row in rows]
 
     def prepare_reprint(self, label_id, printer):
+        self._backup_before_write()
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             label = db.execute('SELECT folio, sku, product, qr, payload FROM print_labels WHERE id=?',
