@@ -27,8 +27,8 @@ WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
 OutputDir=..\dist-installer
-OutputBaseFilename=Control_Impresion_Accidental_Maderas_Setup
-SetupIconFile=control-impresion.ico
+OutputBaseFilename=Control_Impresion_Occidental_Maderas_Setup
+SetupIconFile=..\occidental\resources\tapatia-madererias.ico
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExe}
 VersionInfoVersion={#AppVersion}.0
@@ -44,7 +44,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 
 [Files]
-Source: "..\dist-flet\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist-flet\OccidentalMaderas\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 #ifexist "..\dist-flet\catalogo-inicial.sqlite3"
 Source: "..\dist-flet\catalogo-inicial.sqlite3"; DestDir: "{localappdata}\Occidental Maderas"; DestName: "etiquetas.sqlite3"; Flags: onlyifdoesntexist uninsneveruninstall
 #endif

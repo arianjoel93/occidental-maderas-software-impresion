@@ -14,11 +14,15 @@ python -m venv .venv
 
 ## Flujo de trabajo
 
-El menú superior agrupa las acciones de **Catálogo**, **Diseños** y **Configuración**. La barra de iconos permite abrir cada área con un clic y muestra las acciones de la vista activa. Pasa el cursor por un icono para ver su nombre.
+La pantalla **Impresión** muestra una etiqueta de ejemplo cuando no hay selección. La tabla **Datos para impresión** queda vacía hasta seleccionar productos desde el catálogo o conservar una selección anterior.
+
+La vista inicial **Impresión** muestra la etiqueta renderizada por Labelary junto con la tabla de datos que se enviará a la impresora. El menú superior permite abrir **Impresión**, **Catálogo**, **Diseños** y **Configuración**. Pasa el cursor por un icono para ver su nombre.
+
+En **Impresión**, usa el menú ⋯ para **Seleccionar desde el catálogo**, **Imprimir manual** o **Historial de impresión**. El botón **Imprimir** prepara el lote. Si hay varios productos seleccionados, las flechas de la vista previa permiten revisar una etiqueta a la vez. El folio y la fecha de entrada se generan automáticamente; la captura manual no los solicita.
 
 En las filas del catálogo, los iconos de lápiz y papelera permiten editar y eliminar. Para imprimir uno o más productos, marca sus casillas y pulsa **Imprimir lote**. Para borrar un lote, marca los productos, elige **Eliminar** y confirma la operación.
 
-Usa **Buscar en** para filtrar una columna, como Factura. **Seleccionar resultados** reemplaza la selección con todos los productos que coinciden, incluso en otras páginas. **Columnas** guarda qué campos se ven en la tabla.
+Usa **Buscar en** y **Filtros** para limitar la búsqueda a una columna. **Seleccionar resultados** reemplaza la selección con todos los productos que coinciden, incluso en otras páginas. **Seleccionar todo el catálogo** incluye todas las páginas y cambia a **Borrar selección** cuando ya está todo marcado. **Columnas** guarda qué campos se ven en la tabla.
 
 1. En **Catálogo**, usa **Descargar plantilla** para guardar un Excel de ejemplo. Se usa la hoja activa con las columnas `SKU` o `Código`, `Nombre` y `Descripción` opcional.
 2. Importa el Excel o CSV. **Agregar y actualizar** conserva los productos anteriores. **Reemplazar catálogo** conserva únicamente los SKU del archivo. La vista previa muestra los SKU nuevos, los valores que cambian y los que se retirarán según el modo elegido.
@@ -26,7 +30,7 @@ Usa **Buscar en** para filtrar una columna, como Factura. **Seleccionar resultad
 4. En **Configuración**, las colas de Windows se cargan al entrar. Se preselecciona la impresora guardada o la predeterminada de Windows cuando aún no hay una guardada. Usa el icono de actualización junto al puerto si acabas de conectar otra impresora. Puedes cambiar el diseño predeterminado y el siguiente folio, incluso para volver a un número menor.
 5. En **Preparar impresión**, usa la sección **Aplicar al lote** para asignar pedimento y copias a todas las filas. En **Productos** puedes ajustar cada fila y revisar los folios estimados. La impresora y el diseño se guardan en **Configuración**. El icono de vista previa cambia el producto que se muestra. Los diseños ZPL envían una sola etiqueta a Labelary para generar el PNG con los datos del producto y un folio estimado, sin reservarlo. La vista usa 8 puntos por mm (aproximadamente 203 dpi) y toma las dimensiones de `^PW` y `^LL` cuando están presentes. Si falta alguna medida, se usa 4 pulgadas de ancho o 6 de alto, respectivamente. Los diseños TSPL muestran los valores sin consultar Labelary. Si la vista previa falla, todavía puedes imprimir.
 
-La aplicación reutiliza `%LOCALAPPDATA%\Occidental Maderas\etiquetas.sqlite3`. El reemplazo del catálogo afecta solo a productos. Las plantillas, la impresora configurada y el consecutivo se conservan.
+La aplicación reutiliza `%LOCALAPPDATA%\Occidental Maderas\etiquetas.sqlite3`. El reemplazo del catálogo afecta solo a productos. Las plantillas, la impresora configurada y el consecutivo se conservan. La última selección de impresión se conserva para volver a revisarla y los checkboxes de **Datos para impresión** permiten quitar productos del lote actual.
 
 El catálogo de Occidental Maderas admite **Clase, Espesor, Ancho, Largo y Piezas**. Captura **No. Pedimento** en **Preparar impresión**, para todo el lote o por producto. La primera importación compatible instala el diseño **Occidental Maderas · Etiqueta con QR**. Si ya tienes un diseño predeterminado, puedes cambiarlo en **Configuración**. El repositorio contiene el código y la definición de la etiqueta. El Excel del cliente, los respaldos SQLite y los ejecutables se manejan por separado.
 
@@ -40,14 +44,16 @@ La pestaña **Ayuda** incluye guía rápida, solución de problemas, soporte de 
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install flet-cli==0.85.3
-.\.venv\Scripts\flet.exe pack main.py --name OccidentalMaderas --distpath dist-flet --add-data "occidental/resources:occidental/resources"
+.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --noconsole --icon "occidental/resources/tapatia-madererias.ico" --name OccidentalMaderas --distpath dist-flet --add-data "occidental/resources;occidental/resources" main.py
 ```
+
+El empaquetado genera una carpeta `dist-flet\OccidentalMaderas` (modo carpeta) para evitar descomprimir todo el programa en cada inicio y reducir el tiempo de apertura.
 
 Consulta las [bases del proyecto](docs/bases-del-proyecto.md) para ver el contrato de los diseños y los folios. Ejecuta `python -m unittest discover -s tests -v` para verificar el núcleo de etiquetas.
 
 ## Instalador para Windows
 
-El instalador de Inno Setup se define en `installer/ControlImpresion.iss`. Compílalo con `ISCC.exe installer\ControlImpresion.iss` después de generar `dist-flet\OccidentalMaderas.exe` y preparar `dist-flet\catalogo-inicial.sqlite3` con el catálogo autorizado para la entrega. Usa una base nueva para el catálogo inicial. El instalador copia esa base solo si el perfil aún no tiene una y la conserva al desinstalar.
+El instalador de Inno Setup se define en `installer/ControlImpresion.iss`. Compílalo con `ISCC.exe installer\ControlImpresion.iss` después de generar la carpeta `dist-flet\OccidentalMaderas` y preparar `dist-flet\catalogo-inicial.sqlite3` con el catálogo autorizado para la entrega. Usa una base nueva para el catálogo inicial. El instalador copia esa base solo si el perfil aún no tiene una y la conserva al desinstalar.
 
 ## Seguridad y releases
 
@@ -59,8 +65,6 @@ python -m occidental.backup_cli backup
 python -m occidental.backup_cli restore etiquetas-YYYYMMDD-HHMMSS.sqlite3.dpapi
 ```
 
-Los logs estructurados se guardan en `%LOCALAPPDATA%\Occidental Maderas\logs\application.log` con rotación. `requirements.lock.txt` y `requirements-security.lock.txt` fijan dependencias y hashes; se regeneran desde sus archivos `.in` con `pip-tools` y la pipeline ejecuta `pip-audit` antes de cada publicación.
+Los logs estructurados se guardan en `%LOCALAPPDATA%\Occidental Maderas\logs\application.log` con rotación. Las dependencias quedan fijadas en los archivos de instalación y la pipeline ejecuta una revisión de dependencias antes de cada publicación.
 
-La pipeline de GitHub Actions (`.github/workflows/release.yml`) construye el EXE y el instalador, exige firma Authenticode, verifica ambas firmas y publica `SHA256SUMS.txt` junto con los artefactos. Requiere los secretos `WINDOWS_SIGNING_CERTIFICATE_BASE64` y `WINDOWS_SIGNING_CERTIFICATE_PASSWORD`; el certificado debe incluir una cadena de confianza válida para distribución.
-
-La aplicación también comprueba actualizaciones al iniciar y ofrece **Buscar actualizaciones** en **Ayuda**. Solo propone releases con una versión mayor, descarga el instalador por HTTPS, verifica el SHA-256 publicado y valida Authenticode antes de permitir la instalación. Para desactivar la comprobación automática en una estación administrada, define `OCCIDENTAL_DISABLE_UPDATES=1`.
+La distribución es manual: se genera el EXE y el instalador localmente, sin firma digital ni actualización automática dentro de la aplicación. Para instalar una nueva versión, cierra la aplicación, ejecuta el nuevo instalador y conserva la base de datos existente.

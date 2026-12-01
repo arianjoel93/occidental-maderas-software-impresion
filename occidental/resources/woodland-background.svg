@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="wash" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#123d2b" stop-opacity=".96"/>
+      <stop offset=".42" stop-color="#20533b" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#d8b383" stop-opacity=".32"/>
+    </linearGradient>
+    <radialGradient id="grain" cx="50%" cy="45%" r="55%">
+      <stop offset="0" stop-color="#f4d2a1" stop-opacity=".74"/>
+      <stop offset=".36" stop-color="#9b6435" stop-opacity=".4"/>
+      <stop offset=".7" stop-color="#5c321e" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#2a1a14" stop-opacity=".9"/>
+    </radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+    <pattern id="lines" width="50" height="50" patternUnits="userSpaceOnUse" patternTransform="rotate(14)">
+      <path d="M0 10 C15 0 35 20 50 10 M0 35 C15 25 35 45 50 35" fill="none" stroke="#f4d2a1" stroke-opacity=".1" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="#183d2d"/>
+  <ellipse cx="1420" cy="180" rx="470" ry="355" fill="url(#grain)" filter="url(#soft)"/>
+  <ellipse cx="1420" cy="180" rx="290" ry="220" fill="none" stroke="#f2c58f" stroke-opacity=".3" stroke-width="20"/>
+  <ellipse cx="1420" cy="180" rx="210" ry="158" fill="none" stroke="#3c2418" stroke-opacity=".46" stroke-width="15"/>
+  <ellipse cx="1420" cy="180" rx="130" ry="98" fill="none" stroke="#f4d2a1" stroke-opacity=".38" stroke-width="12"/>
+  <ellipse cx="170" cy="830" rx="410" ry="330" fill="url(#grain)" opacity=".88"/>
+  <ellipse cx="170" cy="830" rx="300" ry="242" fill="none" stroke="#edc18b" stroke-opacity=".32" stroke-width="18"/>
+  <ellipse cx="170" cy="830" rx="205" ry="168" fill="none" stroke="#3d2419" stroke-opacity=".44" stroke-width="15"/>
+  <rect width="1600" height="900" fill="url(#lines)"/>
+  <rect width="1600" height="900" fill="url(#wash)"/>
+  <rect width="1600" height="900" fill="#ffffff" fill-opacity=".08"/>
+</svg>

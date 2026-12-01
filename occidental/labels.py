@@ -2,7 +2,7 @@ from contextlib import closing
 import csv
 from dataclasses import dataclass, field
 from datetime import datetime
-from hashlib import sha256
+from hashlib import blake2b
 import json
 import logging
 from pathlib import Path
@@ -172,7 +172,7 @@ def parse_occma_rows(headers, labels, rows):
             if not re.fullmatch(r'[0-9]+', values['piezas']):
                 raise ValueError(f'Fila {number}: piezas debe ser un entero no negativo.')
             identity = '\x1f'.join(key(values[name]) for name in ('clase', 'espesor', 'ancho', 'largo'))
-            sku = values.get('sku') or 'OCC-' + sha256(identity.encode()).hexdigest()[:16].upper()
+            sku = values.get('sku') or 'OCC-' + blake2b(identity.encode(), digest_size=8).hexdigest().upper()
             yield [sku, values['clase'], values['clase'], *(values.get(name, '') for name in fields)]
 
     result = parse_rows(converted())
@@ -463,6 +463,32 @@ class LabelStore:
             result = db.execute('SELECT value FROM settings WHERE key=?', (name,)).fetchone()
         return result[0] if result else default
 
+    def save_setting(self, name, value):
+        self._backup_before_write()
+        with closing(self.connect()) as db, db:
+            db.execute('INSERT OR REPLACE INTO settings VALUES (?, ?)', (name, str(value)))
+
+    def last_print_item(self):
+        raw = self.setting('last_print_item')
+        if not raw:
+            return None
+        try:
+            payload = json.loads(raw)
+            return Item(str(payload['sku']), str(payload['name']), str(payload.get('description', '')),
+                        dict(payload.get('attributes') or {}))
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            logger.warning('Ignoring invalid last_print_item setting')
+            return None
+
+    def last_print_selection(self):
+        raw = self.setting('last_print_selection', '[]')
+        try:
+            values = json.loads(raw)
+            return [str(value) for value in values] if isinstance(values, list) else []
+        except (TypeError, ValueError, json.JSONDecodeError):
+            logger.warning('Ignoring invalid last_print_selection setting')
+            return []
+
     def hidden_catalog_columns(self):
         return set(json.loads(self.setting('hidden_catalog_columns', '[]')))
 
@@ -519,6 +545,14 @@ class LabelStore:
                 folio += 1
             # Commit before spooling so an uncertain print can never reuse these folios.
             db.execute("UPDATE settings SET value=? WHERE key='next_folio'", (str(folio),))
+            if entries:
+                last_item = entries[0][0]
+                db.execute("INSERT OR REPLACE INTO settings VALUES ('last_print_item', ?)",
+                           (json.dumps({'sku': last_item.sku, 'name': last_item.name,
+                                        'description': last_item.description,
+                                        'attributes': last_item.attributes}),))
+                db.execute("INSERT OR REPLACE INTO settings VALUES ('last_print_selection', ?)",
+                           (json.dumps([item.sku for item, _ in entries]),))
             batch = (start, folio - 1, bytes(payload))
             return batch if job is None else (*batch, job)
 

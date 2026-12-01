@@ -1,6 +1,8 @@
 import asyncio
+import base64
 from dataclasses import replace
 from datetime import datetime
+import json
 import shutil
 import os
 import logging
@@ -8,24 +10,30 @@ from pathlib import Path
 import sqlite3
 
 import flet as ft
+from flet.controls.box import BoxFit
+from flet.controls.core.stack import StackFit
 
 from occidental.help_content import (
     GUIDE, MANUAL_FILE, PUBLISHER, SUPPORT_EMAIL, SUPPORT_PHONE, TROUBLESHOOTING, VERSION, WHATSAPP_URL,
 )
 
 from occidental.labels import (
-    BUILTIN_FIELDS, LABEL_FIELDS, LIMIT, PEDIMENTO_COLUMNS, LabelStore, design_fields, item_values, key, label_values,
+    BUILTIN_FIELDS, LABEL_FIELDS, LIMIT, PEDIMENTO_COLUMNS, Item, LabelStore, design_fields, item_values, key, label_values,
     missing_fields, read_catalog_file, render, write_catalog_example,
 )
 from occidental.labelary import label_size, preview_png
 from occidental.occma import FIELDS as OCCMA_FIELDS
 from occidental.printers import default_printer, list_printers, printer_port, submit
-from occidental.updater import UpdateError, check_for_update, download_verified_installer, launch_installer
 
 
-APP_NAME = 'Control de impresión Accidental Maderas y Derivados'
+APP_NAME = 'Occidental Maderas — Impresión de Etiquetas'
 logger = logging.getLogger(__name__)
 RESOURCES = Path(__file__).resolve().with_name('resources')
+BRAND_LOGO = RESOURCES / 'tapatia-madererias.png'
+BRAND_ICON = RESOURCES / 'tapatia-madererias.ico'
+WOODLAND_BACKGROUND = RESOURCES / 'woodland-background.jpg'
+WOODLAND_BACKGROUND_BASE64 = base64.b64encode(WOODLAND_BACKGROUND.read_bytes()).decode('ascii')
+WOODLAND_BACKGROUND_DATA_URI = f'data:image/jpeg;base64,{WOODLAND_BACKGROUND_BASE64}'
 INK = '#22272B'
 MUTED = '#586169'
 LINE = '#CDD3D9'
@@ -39,6 +47,11 @@ SOFT = '#E7EBEF'
 SELECTED = '#DCE5EF'
 ACCENT = '#344F69'
 DANGER = '#A43332'
+FOREST = '#0B4A35'
+FOREST_DARK = '#073526'
+WOOD_PAPER = '#F4E9D8'
+WARM_SURFACE = '#FFFDF9'
+PREVIEW_SURFACE = '#303333'
 FIELD_HEIGHT = 56
 PAGE_SIZE = 40
 FIELD_STYLE = dict(height=FIELD_HEIGHT, border_radius=10, border_color='#B7B7B7',
@@ -163,12 +176,15 @@ class LabelApp:
     def __init__(self, page, store, products=None):
         self.page = page
         self.store = store
+        self.brand_logo = BRAND_LOGO.read_bytes()
         self.products = store.products() if products is None else products
         self.selected = set()
+        self.selection_override = False
+        self.print_source = self.store.setting('print_source', 'database')
         self.search = ''
         self.search_field = ''
         self.catalog_page = 0
-        self.active_tab = 'Catálogo'
+        self.active_tab = 'Impresión'
         self.busy = False
         self.windows_printers = []
         self.windows_default = None
@@ -198,25 +214,44 @@ class LabelApp:
         self.page.padding = 0
         self.page.spacing = 0
         self.content = ft.Column(expand=True, spacing=16, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
-        self.menu = ft.Row(spacing=14)
+        self.menu = ft.Row(spacing=14, expand=True)
         self.toolbar = ft.Row(spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         self.toolbar_band = ft.Container(self.toolbar, height=58, padding=ft.Padding.symmetric(horizontal=22),
                                          bgcolor=CHROME, border=ft.Border.only(bottom=ft.BorderSide(1, LINE)))
-        self.catalog()
-        self.draw_navigation()
-        self.page.on_resize = self.resize_catalog
-        self.page.add(
-            ft.Container(self.menu, height=58, padding=ft.Padding.symmetric(horizontal=22),
-                         bgcolor=CHROME, border=ft.Border.only(bottom=ft.BorderSide(1, LINE))),
-            self.toolbar_band,
-            ft.Container(self.content, expand=True, padding=ft.Padding.all(22), bgcolor=WORKSPACE),
+        self.navigation_overlay = ft.Container(
+            self.menu, expand=True, padding=ft.Padding.symmetric(horizontal=14, vertical=7),
+            bgcolor='#F4E9D8D9',
         )
-        self.page.run_task(self.check_for_updates, None, silent=True)
+        self.navigation_bar = ft.Stack([
+            ft.Image(src=WOODLAND_BACKGROUND_DATA_URI, fit=BoxFit.COVER,
+                     opacity=1.0, expand=True, semantics_label='Imagen de fondo del encabezado'),
+            self.navigation_overlay,
+        ], height=78, fit=StackFit.EXPAND)
+        self.print_workspace()
+        self.draw_navigation()
+        self.page.on_resize = self.resize_layout
+        self.content_frame = ft.Container(self.content, expand=True, padding=ft.Padding.all(22))
+        self.page.add(
+            self.navigation_bar,
+            self.toolbar_band,
+            ft.Stack([
+                ft.Image(src=WOODLAND_BACKGROUND_DATA_URI, fit=BoxFit.COVER,
+                         opacity=0.32, expand=True, semantics_label='Fondo decorativo de madera'),
+                self.content_frame,
+            ], expand=True, fit=StackFit.EXPAND),
+        )
+        # Las actualizaciones se gestionan manualmente; no se inicia ninguna tarea de red al arrancar.
+
+    def safe_update(self):
+        try:
+            self.page.update()
+        except (ConnectionResetError, RuntimeError, OSError):
+            logger.debug('La sesión de Flet ya no está disponible.', exc_info=True)
 
     def dismiss_notice(self, _):
         self.toast.visible = False
         self.toast.content = None
-        self.page.update()
+        self.safe_update()
 
     def notice(self, message, *, kind='success', heading=None):
         caption, symbol, color, _, border = NOTICES[kind]
@@ -234,67 +269,19 @@ class LabelApp:
         ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.START)
         self.toast.content = notification
         self.toast.visible = True
-        self.page.update()
+        self.safe_update()
         self.page.run_task(self.expire_notice, notification, 9 if kind in ('warning', 'error') else 5)
 
     async def expire_notice(self, notification, seconds):
         await asyncio.sleep(seconds)
-        if self.toast.content is notification:
-            self.dismiss_notice(None)
+        try:
+            if self.toast.content is notification:
+                self.dismiss_notice(None)
+        except (ConnectionResetError, RuntimeError, OSError):
+            logger.debug('La notificación terminó después de cerrar la sesión.', exc_info=True)
 
     def close(self):
         self.page.pop_dialog()
-
-    async def check_for_updates(self, _, silent=False):
-        if os.environ.get('OCCIDENTAL_DISABLE_UPDATES') == '1':
-            return
-        try:
-            release = await asyncio.to_thread(check_for_update)
-        except (UpdateError, OSError, UnicodeError) as error:
-            logger.warning('Update check failed: %s', error)
-            if not silent:
-                self.notice('No se pudo comprobar si hay una versión nueva.', kind='warning', heading='Actualización')
-            return
-        if release is None:
-            if not silent:
-                self.notice('Ya tienes la versión más reciente.', heading='Actualización')
-            return
-
-        self.dialog(
-            f'Actualización disponible · {release.version}',
-            ft.Text('Se descargará el instalador firmado y se comprobarán sus hashes antes de ejecutarlo.', selectable=True),
-            [
-                action('Más tarde', lambda event: self.close()),
-                action('Descargar y actualizar', lambda event: self.page.run_task(self.download_update, release), primary=True),
-            ],
-        )
-
-    async def download_update(self, release):
-        self.close()
-        self.notice(f'Descargando la versión {release.version}…', heading='Actualización')
-        try:
-            installer = await asyncio.to_thread(download_verified_installer, release)
-        except (UpdateError, OSError, UnicodeError) as error:
-            logger.warning('Update download failed: %s', error)
-            self.notice('El instalador no pasó las comprobaciones de seguridad.', kind='error', heading='Actualización cancelada')
-            return
-
-        self.dialog(
-            'Instalador verificado',
-            ft.Text('El instalador tiene un SHA-256 y una firma Authenticode válidos. Al continuar se cerrará la app para actualizarla.', selectable=True),
-            [
-                action('Cancelar', lambda event: self.close()),
-                action('Cerrar y actualizar', lambda event: self.start_update(installer), primary=True),
-            ],
-        )
-
-    def start_update(self, installer):
-        self.close()
-        try:
-            launch_installer(installer)
-        except OSError as error:
-            logger.exception('Could not launch update installer')
-            self.notice(f'No se pudo iniciar el instalador: {error}', kind='error', heading='Actualización cancelada')
 
     def dialog(self, heading, content, actions, *, max_height=None, footer_gap=0):
         vertical_inset = max(24, ((self.page.height or 0) - max_height) / 2) if max_height else 24
@@ -325,10 +312,11 @@ class LabelApp:
 
     def navigate(self, tab):
         self.active_tab = tab
-        {'Catálogo': self.catalog, 'Diseños': self.designs, 'Historial': self.history,
-         'Configuración': self.settings, 'Ayuda': self.help_page}[tab]()
+        builders = {'Impresión': self.print_workspace, 'Catálogo': self.catalog, 'Diseños': self.designs,
+                    'Historial': self.history, 'Configuración': self.settings, 'Ayuda': self.help_page}
+        builders[tab]()
         self.draw_navigation()
-        self.page.update()
+        self.safe_update()
         if tab == 'Configuración':
             self.page.run_task(self.discover_printers, None, quiet=True)
 
@@ -337,14 +325,61 @@ class LabelApp:
             self.navigate(area)
         return callback()
 
+    def select_database_source(self, _=None):
+        self.print_source = 'database'
+        self.store.save_setting('print_source', self.print_source)
+        if self.active_tab == 'Impresión':
+            self.print_workspace()
+            self.safe_update()
+        else:
+            self.navigate('Impresión')
+
+    def select_manual_source(self, _=None):
+        self.print_source = 'manual'
+        self.store.save_setting('print_source', self.print_source)
+        self.manual_print()
+
     def open_catalog_search(self):
         self.page.run_task(self.search_box.focus)
 
     def print_selected(self, _):
-        self.prepare([item for item in self.products if item.sku in self.selected])
+        items = [item for item in self.products if item.sku in self.selected]
+        if not items:
+            self.notice('Selecciona al menos un producto desde el catálogo.', kind='info',
+                        heading='No hay productos seleccionados')
+            return
+        self.prepare(items)
+
+    def print_workspace_item(self, item, reference_items):
+        selected = [product for product in self.products if product.sku in self.selected]
+        if selected:
+            self.prepare(selected)
+            return
+        saved_skus = set(self.store.last_print_selection())
+        saved = ([] if self.selection_override else
+                 [product for product in self.products if product.sku in saved_skus])
+        if saved:
+            self.prepare(saved)
+            return
+        if item is not None and len(reference_items) == 1:
+            self.prepare([item])
+            return
+        self.notice('Selecciona al menos un registro del catálogo.', kind='info', heading='Sin selección')
+
+    def toggle_workspace_selection(self, sku):
+        if not self.selection_override:
+            self.selected.update(self.store.last_print_selection())
+            self.selection_override = True
+        if sku in self.selected:
+            self.selected.remove(sku)
+        else:
+            self.selected.add(sku)
+        self.print_workspace()
+        self.safe_update()
 
     def draw_navigation(self):
         areas = (
+            ('Impresión', ft.Icons.PRINT_OUTLINED),
             ('Catálogo', ft.Icons.LAYERS_OUTLINED),
             ('Diseños', ft.Icons.LOCAL_OFFER_OUTLINED),
             ('Historial', ft.Icons.HISTORY),
@@ -352,14 +387,23 @@ class LabelApp:
             ('Ayuda', ft.Icons.HELP_OUTLINE),
         )
         self.menu.controls = [
-            ft.Row([title('OM', 24), ft.VerticalDivider(width=12, color=LINE),
-                    title('Occidental Maderas', 14)], spacing=4, height=38),
-        ] + [
-            ft.TextButton(content=area, icon=icon, height=40,
-                          style=ft.ButtonStyle(color=INK, bgcolor=TAB_ACTIVE if area == self.active_tab else None,
-                                               shape=ft.RoundedRectangleBorder(radius=7)),
+            ft.TextButton(content=area, icon=icon, height=48,
+                          style=ft.ButtonStyle(
+                              color=PAPER if area == self.active_tab else INK,
+                              bgcolor=FOREST if area == self.active_tab else None,
+                              overlay_color='#0B4A3520',
+                              shape=ft.RoundedRectangleBorder(radius=9),
+                          ),
                           on_click=lambda _, area=area: self.navigate(area))
             for area, icon in areas
+        ] + [
+            ft.Container(expand=True),
+            ft.Container(
+                ft.Image(src=self.brand_logo, width=40, height=40, fit=BoxFit.CONTAIN,
+                         semantics_label='Logo Tapatía Madererías'),
+                width=48, height=48, bgcolor=PAPER, border_radius=24,
+                alignment=ft.Alignment.CENTER, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+            ),
         ]
         selected = [item for item in self.products if item.sku in self.selected]
         single = selected[0] if len(selected) == 1 else None
@@ -404,6 +448,264 @@ class LabelApp:
             self.catalog_commands.controls = list(self.toolbar.controls)
             self.toolbar.controls = []
 
+    def preview_fallback_item(self):
+        defaults = {
+            'clase': 'Pino', 'espesor': '15 mm', 'ancho': '10 cm', 'largo': '2.44 m', 'piezas': '1',
+        }
+        fields = self.store.catalog_fields()
+        return Item('DEMO-001', 'Tabla de pino', 'Madera dimensionada',
+                    {field: defaults.get(field, 'Ejemplo') for field in fields})
+
+    def print_workspace(self):
+        selected = [item for item in self.products if item.sku in self.selected]
+        last_item = self.store.last_print_item()
+        saved_skus = set(self.store.last_print_selection())
+        saved_items = [item for item in self.products if item.sku in saved_skus]
+        selection_items = selected if (self.selection_override or selected) else saved_items
+        reference_items = selection_items
+        active = selection_items[0] if selection_items else (last_item or self.preview_fallback_item())
+        reference_skus = {item.sku for item in selection_items}
+        showing_selected = bool(selection_items)
+        showing_last = not selected and bool(saved_items)
+        records = {record[0]: record for record in self.store.designs()}
+        layout = records.get(self.store.setting('design'))
+        self.workspace_preview = ft.Container(expand=True)
+        self.workspace_rows = ft.Column(spacing=0, scroll=ft.ScrollMode.AUTO, expand=True)
+        preview_items = selection_items or [active]
+        preview_index = 0
+        self.workspace_revision = getattr(self, 'workspace_revision', 0) + 1
+        revision = self.workspace_revision
+
+        def move_preview(step):
+            nonlocal preview_index
+            if len(preview_items) <= 1:
+                return
+            preview_index = max(0, min(len(preview_items) - 1, preview_index + step))
+            set_preview(preview_items[preview_index])
+
+        def preview_header(item):
+            def preview_nav_button(icon, tooltip, step, disabled):
+                return ft.IconButton(
+                    icon=icon, icon_color=INK, disabled_color='#9AA0A6',
+                    tooltip=tooltip, disabled=disabled, width=34, height=34,
+                    padding=0, on_click=lambda _, step=step: move_preview(step),
+                    style=ft.ButtonStyle(
+                        color=INK, bgcolor=PAPER, overlay_color='#18344F18',
+                        shape=ft.CircleBorder(),
+                    ),
+                )
+
+            controls = [
+                ft.Icon(ft.Icons.DESCRIPTION_OUTLINED, color=INK, size=26),
+                title('Vista previa de etiqueta', 20),
+                ft.Container(expand=True),
+            ]
+            if len(preview_items) > 1:
+                controls.extend([
+                    ft.Text(f'{preview_index + 1} / {len(preview_items)}', size=13, color=MUTED),
+                    preview_nav_button(ft.Icons.CHEVRON_LEFT, 'Etiqueta anterior', -1,
+                                       preview_index == 0),
+                    preview_nav_button(ft.Icons.CHEVRON_RIGHT, 'Etiqueta siguiente', 1,
+                                       preview_index == len(preview_items) - 1),
+                ])
+            return ft.Row(controls, spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+
+        def set_preview(item):
+            self.workspace_revision += 1
+            current_revision = self.workspace_revision
+            if item is None:
+                self.workspace_preview.content = ft.Column([
+                    preview_header(None),
+                    ft.Container(message_strip('Selecciona productos desde el catálogo para ver la etiqueta.', 'info'),
+                                 expand=True, alignment=ft.Alignment.CENTER, bgcolor=PREVIEW_SURFACE,
+                                 border_radius=10, padding=20),
+                ], expand=True, spacing=10)
+                self.page.update()
+                return
+            if layout is None:
+                self.workspace_preview.content = ft.Column([
+                    preview_header(item),
+                    ft.Container(message_strip('Guarda un diseño predeterminado en Configuración para visualizar la etiqueta.',
+                                               'warning'), expand=True, alignment=ft.Alignment.CENTER,
+                                 bgcolor=PREVIEW_SURFACE, border_radius=10, padding=20),
+                ], expand=True, spacing=10)
+                self.page.update()
+                return
+            design_name, language, source = layout
+            if language != 'ZPL':
+                fields = {**item_values(item), 'folio': str(self.store.next_folio())}
+                values = [ft.Text(f'{field}: {fields.get(field) or "Vacío"}', size=14, color=MUTED)
+                          for field in design_fields(source)]
+                self.workspace_preview.content = ft.Column([
+                    preview_header(item),
+                    ft.Container(form_column([
+                        ft.Text(f'Diseño {design_name} · datos que se enviarán', color=PAPER), *values,
+                    ], spacing=8), expand=True, alignment=ft.Alignment.CENTER,
+                                 bgcolor=PREVIEW_SURFACE, border_radius=10, padding=20),
+                ], expand=True, spacing=10)
+                self.page.update()
+                return
+
+            folio = self.store.next_folio()
+            zpl = render(source, language, item, folio)
+            width_inches, height_inches = label_size(zpl)
+            width_px, height_px = width_inches * 96, height_inches * 96
+            scale = min(1, 690 / width_px, 420 / height_px)
+            dimensions = f'{width_inches * 25.4:.1f} × {height_inches * 25.4:.1f} mm'
+            result = ft.Container(
+                ft.Row([ft.ProgressRing(width=22, height=22, stroke_width=2),
+                        ft.Text('Generando vista previa en Labelary…', color='#E7E7E7')], spacing=10),
+                padding=18, border=ft.Border.all(1, '#565A5A'), border_radius=10,
+                bgcolor=PREVIEW_SURFACE, alignment=ft.Alignment.CENTER, expand=True,
+            )
+            self.workspace_preview.content = ft.Column([
+                preview_header(item),
+                result,
+                ft.Text(f'Folio estimado: {folio} · 203 dpi · {design_name}', size=12, color=MUTED),
+            ], expand=True, spacing=8)
+            self.page.update()
+
+            async def load_preview():
+                if self.workspace_revision != current_revision:
+                    return
+                try:
+                    image = await asyncio.to_thread(preview_png, zpl)
+                except (ValueError, OSError, ConnectionError) as error:
+                    if self.workspace_revision != current_revision:
+                        return
+                    result.content = ft.Text(str(error), color=NOTICES['warning'][2])
+                else:
+                    if self.workspace_revision != current_revision:
+                        return
+                    result.content = ft.Image(
+                        src=image, width=width_px * scale, height=height_px * scale,
+                        fit=BoxFit.CONTAIN,
+                        semantics_label=f'Vista previa ZPL de {item.sku}, folio estimado {folio}',
+                    )
+                if self.active_tab == 'Impresión':
+                    self.safe_update()
+
+            self.page.run_task(load_preview)
+
+        def choose_preview(item):
+            nonlocal preview_index
+            try:
+                preview_index = next(index for index, candidate in enumerate(preview_items)
+                                     if candidate.sku == item.sku)
+            except StopIteration:
+                preview_index = 0
+            set_preview(item)
+            for row in self.workspace_rows.controls:
+                row.bgcolor = SELECTED if getattr(row, 'data', None) == item.sku else PAPER
+            self.page.update()
+
+        def row(item):
+            values = label_values(item)
+            control = grid_row([
+                grid_cell(checkbox(value=item.sku in reference_skus,
+                                   tooltip=f'Seleccionar {item.sku}',
+                                   on_change=lambda _, item=item:
+                                   self.toggle_workspace_selection(item.sku)),
+                          width=48, padding=5),
+                grid_cell(truncated(item.sku), width=120),
+                grid_cell(truncated(item.name), expand=2),
+                grid_cell(truncated(values.get('medidas', item.description)), expand=2),
+                grid_cell(truncated(values.get('piezas', '')), width=90, edge=False),
+            ], selected=item.sku in reference_skus)
+            control.data = item.sku
+            return control
+
+        self.workspace_rows.controls = [row(item) for item in reference_items]
+        if showing_selected:
+            selection_label = f'{len(selection_items)} productos seleccionados'
+            data_caption = ('Se conserva la última selección utilizada para imprimir.'
+                            if showing_last else '')
+        else:
+            selection_label = 'Sin selección'
+            data_caption = 'Selecciona registros del catálogo para preparar la impresión.'
+        self.workspace_selection = title(
+            selection_label, 14)
+        self.workspace_print = ft.FilledButton(
+            content='Imprimir', icon=ft.Icons.PRINT_OUTLINED,
+            on_click=lambda _: self.print_workspace_item(active, reference_items), height=44,
+            style=ft.ButtonStyle(bgcolor=FOREST, color=PAPER,
+                                 shape=ft.RoundedRectangleBorder(radius=8)),
+        )
+        menu = ft.PopupMenuButton(icon=ft.Icons.MORE_HORIZ, tooltip='Más opciones de impresión', items=[
+            ft.PopupMenuItem(content='Seleccionar desde el catálogo', icon=ft.Icons.LAYERS_OUTLINED,
+                             on_click=lambda _: self.navigate('Catálogo')),
+            ft.PopupMenuItem(content='Imprimir manual', icon=ft.Icons.EDIT_NOTE_OUTLINED,
+                             on_click=self.select_manual_source),
+            ft.PopupMenuItem(content='Historial de impresión', icon=ft.Icons.HISTORY,
+                             on_click=lambda _: self.navigate('Historial')),
+        ])
+        table_header = grid_row([
+            grid_cell(ft.Text(''), width=48, padding=5), grid_cell(title('Código', 13), width=120),
+            grid_cell(title('Descripción', 13), expand=2), grid_cell(title('Dimensiones', 13), expand=2),
+            grid_cell(title('Piezas', 13), width=90, edge=False),
+        ], header=True)
+        table = grid_frame(ft.Column([table_header, self.workspace_rows], spacing=0, expand=True), expand=True)
+        data_header = ft.Row([
+            ft.Row([ft.Icon(ft.Icons.STORAGE_OUTLINED, color=INK, size=27),
+                    ft.Text('Datos para impresión', size=20, weight=ft.FontWeight.W_700, color=INK),
+                    ft.Text(f'{len(selection_items)} registros seleccionados' if showing_selected else '',
+                            size=15, color=INK)], spacing=10),
+            ft.Container(expand=True), self.workspace_print, menu,
+        ], vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        database_panel = ft.Container(
+            ft.Column([data_header, ft.Text(data_caption, color=MUTED, size=13), table],
+                      expand=True, spacing=10),
+            expand=True, padding=14, bgcolor=WARM_SURFACE,
+            border=ft.Border.all(1, '#D8C8B5'), border_radius=12,
+        )
+        self.content.controls = [
+            ft.Row([
+                ft.Container(ft.Column([self.workspace_preview], expand=True, spacing=10),
+                             expand=2, padding=14, bgcolor=WARM_SURFACE,
+                             border=ft.Border.all(1, '#D8C8B5'), border_radius=12),
+                ft.Container(database_panel, expand=3),
+            ], expand=True, spacing=14, vertical_alignment=ft.CrossAxisAlignment.STRETCH),
+        ]
+        set_preview(active)
+    def manual_print(self):
+        fields = self.store.catalog_fields()
+        try:
+            draft = json.loads(self.store.setting('manual_draft', '{}'))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            draft = {}
+        draft_attributes = draft.get('attributes') or {}
+        sku = ft.TextField(label='SKU o código', value=draft.get('sku', ''), autofocus=True, **FIELD_STYLE)
+        name = ft.TextField(label='Producto', value=draft.get('name', ''), **FIELD_STYLE)
+        description = ft.TextField(label='Descripción o clase', value=draft.get('description', ''), **FIELD_STYLE)
+        attributes = {
+            field: ft.TextField(label=label, value=draft_attributes.get(field, ''), **FIELD_STYLE)
+            for field, label in fields.items()
+            if field not in {'folio', 'fecha_entrada'}
+        }
+
+        def continue_to_print(_):
+            if not (sku.value or '').strip() or not (name.value or '').strip():
+                self.notice('Captura el SKU y el nombre del producto.', kind='warning', heading='Faltan datos')
+                return
+            item = Item((sku.value or '').strip().upper(), (name.value or '').strip(),
+                        (description.value or '').strip(),
+                        {field: (control.value or '').strip() for field, control in attributes.items()})
+            self.store.save_setting('manual_draft', json.dumps({
+                'sku': item.sku, 'name': item.name, 'description': item.description,
+                'attributes': item.attributes,
+            }))
+            self.close()
+            self.prepare([item])
+
+        self.dialog('Imprimir manual', ft.Container(form_column([
+            message_strip('El folio y la fecha de entrada se generan automáticamente al imprimir.', 'info'),
+            ft.Row([sku, name], spacing=12), description,
+            *attributes.values(),
+        ], spacing=10), width=700), [
+            action('Cancelar', lambda _: self.close()),
+            action('Continuar a impresión', continue_to_print, ft.Icons.PRINT_OUTLINED, primary=True),
+        ], max_height=680)
+
     def catalog(self):
         self.fields = self.store.catalog_fields()
         self.hidden_columns = self.store.hidden_catalog_columns()
@@ -433,6 +735,15 @@ class LabelApp:
             *[ft.DropdownOption(key=field, text=label) for field, label in search_fields.items()],
         ])
         field_filter.width = 160
+        field_filter.leading_icon = ft.Icons.FILTER_LIST_OUTLINED
+        field_filter.bgcolor = '#00FFFFFF'
+        field_filter.fill_color = '#00FFFFFF'
+        field_filter.border_color = INK
+        field_filter.focused_border_color = INK
+        field_filter.border_width = 1.4
+        field_filter.focused_border_width = 1.4
+        field_filter.border_radius = 8
+        field_filter.tooltip = 'Filtros de búsqueda'
 
         def change_filter(event):
             self.search_field = event.control.value or ''
@@ -445,6 +756,8 @@ class LabelApp:
         self.selection_count = title('', 14)
         self.batch_print = action('Imprimir lote', self.print_selected, ft.Icons.PRINT_OUTLINED, primary=True)
         self.batch_delete = action('Borrar seleccionados', self.confirm_delete_selected, ft.Icons.DELETE_OUTLINE)
+        self.select_all = action('Seleccionar todo el catálogo', self.toggle_all_catalog,
+                                 ft.Icons.SELECT_ALL_OUTLINED, height=COMPACT_HEIGHT)
         self.pagination = ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
         self.page_checkbox = checkbox(tooltip='Seleccionar página', on_change=self.toggle_page_selection)
         header = self.product_row(self.page_checkbox, title('SKU', 13), title('Producto', 13),
@@ -463,25 +776,32 @@ class LabelApp:
                     action('Importar Excel o CSV', self.import_catalog, ft.Icons.UPLOAD_FILE_OUTLINED),
                     self.catalog_commands],
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Row([self.search_box, ft.Text('Buscar en:'), field_filter,
+            ft.Row([self.search_box, ft.Text('Buscar en:', weight=ft.FontWeight.W_600),
+                    field_filter,
                     action('Columnas', self.choose_columns, ft.Icons.VIEW_COLUMN_OUTLINED,
                            height=COMPACT_HEIGHT)],
                    spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ft.Container(
-                ft.Row([self.selection_count, self.batch_print, self.batch_delete],
-                       spacing=14, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=SOFT, border_radius=7, padding=ft.Padding.symmetric(horizontal=12, vertical=5),
+                ft.Row([
+                    self.selection_count,
+                    ft.Row([self.select_all, self.batch_delete, self.batch_print],
+                           spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ], spacing=12, alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                bgcolor=SOFT, border=ft.Border.all(1, LINE), border_radius=12,
+                padding=ft.Padding.symmetric(horizontal=12, vertical=7),
             ),
             ft.Container(
                 ft.Column([table], horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                           scroll=ft.ScrollMode.AUTO),
-                expand=True, clip_behavior=ft.ClipBehavior.HARD_EDGE, bgcolor=WORKSPACE,
+                expand=True, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                bgcolor=WORKSPACE, border=ft.Border.all(1, LINE), border_radius=12,
             ),
-            ft.Container(self.pagination, border=ft.Border.only(top=ft.BorderSide(1, LINE)),
-                         bgcolor=WORKSPACE, padding=ft.Padding.only(top=12)),
+            ft.Container(self.pagination, bgcolor=WARM_SURFACE,
+                         border=ft.Border.all(1, LINE), border_radius=12,
+                         padding=ft.Padding.symmetric(horizontal=12, vertical=7)),
         ]
         self.draw_products()
-
     def catalog_table_width(self):
         minimum = (350 if self.occma_catalog else 690) + 116 * len(self.table_fields)
         return max((self.page.width or 1200) - 44, minimum)
@@ -512,6 +832,20 @@ class LabelApp:
             self.size_catalog_grid()
             self.page.update()
 
+    def resize_layout(self, event):
+        compact = (self.page.width or 1200) < 1450 or (self.page.height or 800) < 800
+        self.content_frame.padding = ft.Padding.all(12 if compact else 22)
+        self.content.spacing = 10 if compact else 16
+        nav_height = 64 if compact else 78
+        self.navigation_bar.height = nav_height
+        self.navigation_overlay.height = nav_height
+        self.navigation_overlay.padding = ft.Padding.symmetric(
+            horizontal=14, vertical=2 if compact else 7)
+        if self.active_tab == 'Catálogo':
+            self.resize_catalog(event)
+        else:
+            self.page.update()
+
     def size_catalog_grid(self):
         rows_height = 43 * len(self.visible_products) if self.visible_products else 68
         available = (self.page.height or 720) - 340
@@ -526,11 +860,18 @@ class LabelApp:
         return grid_row(cells, header=header, selected=selected)
 
     def toggle_page_selection(self, event):
+        self.selection_override = True
         page_skus = {item.sku for item in self.visible_products}
         if event.control.value:
             self.selected.update(page_skus)
         else:
             self.selected.difference_update(page_skus)
+        self.change_page(0)
+
+    def toggle_all_catalog(self, _):
+        self.selection_override = True
+        all_selected = bool(self.products) and len(self.selected) == len(self.products)
+        self.selected = set() if all_selected else {item.sku for item in self.products}
         self.change_page(0)
 
     def filter_catalog(self, event):
@@ -573,20 +914,34 @@ class LabelApp:
             ft.Container(ft.Text('No hay resultados.' if self.search else 'Importa un catálogo de Excel o CSV para comenzar.',
                                  color=MUTED), padding=22)
         ]
-        summary = f'{start + 1}–{start + len(visible)} de {len(shown)}' if visible else '0 productos'
+        page_count = last_page + 1
+        summary = (f'{start + 1}–{start + len(visible)} de {len(shown)}'
+                   if visible else '0 productos')
         count = len(self.selected)
         self.selection_count.value = '1 producto seleccionado' if count == 1 else f'{count} productos seleccionados'
         self.batch_print.disabled = self.batch_delete.disabled = not count
+        all_selected = bool(self.products) and count == len(self.products)
+        self.select_all.content = 'Borrar selección' if all_selected else 'Seleccionar todo el catálogo'
+        self.select_all.icon = ft.Icons.CLEAR_ALL_OUTLINED if all_selected else ft.Icons.SELECT_ALL_OUTLINED
+        self.select_all.tooltip = 'Borrar selección' if all_selected else 'Seleccionar todo el catálogo'
         self.pagination.controls = [
-            ft.Text(summary, color=MUTED),
             ft.Row([
+                ft.Icon(ft.Icons.INVENTORY_2_OUTLINED, color=ACCENT, size=19),
+                ft.Text(summary, color=MUTED, size=13),
+            ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ft.Container(ft.Row([
                 action('', lambda _: self.change_page(-1), ft.Icons.CHEVRON_LEFT,
-                       disabled=self.catalog_page == 0, height=36),
-                ft.Container(ft.Text(str(self.catalog_page + 1), color=INK), width=38, height=36,
-                             border_radius=7, bgcolor=TAB_ACTIVE, alignment=ft.Alignment.CENTER),
+                       disabled=self.catalog_page == 0, height=34, width=38),
+                ft.Container(
+                    ft.Text(f'Página {self.catalog_page + 1} de {page_count}',
+                            color=INK, size=13, weight=ft.FontWeight.W_600),
+                    bgcolor=PAPER, border=ft.Border.all(1, LINE), border_radius=7,
+                    padding=ft.Padding.symmetric(horizontal=12, vertical=7),
+                ),
                 action('', lambda _: self.change_page(1), ft.Icons.CHEVRON_RIGHT,
-                       disabled=self.catalog_page == last_page, height=36),
-            ], spacing=7),
+                       disabled=self.catalog_page == last_page, height=34, width=38),
+            ], spacing=5, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                bgcolor=SOFT, border=ft.Border.all(1, LINE), border_radius=10, padding=4),
         ]
 
     def change_page(self, step):
@@ -596,6 +951,7 @@ class LabelApp:
         self.page.update()
 
     def mark(self, sku, checked):
+        self.selection_override = True
         if checked:
             self.selected.add(sku)
         else:
@@ -603,14 +959,17 @@ class LabelApp:
         self.change_page(0)
 
     def select_page(self, items):
+        self.selection_override = True
         self.selected.update(item.sku for item in items)
         self.change_page(0)
 
     def select_results(self, items):
+        self.selection_override = True
         self.selected = {item.sku for item in items}
         self.change_page(0)
 
     def clear_selection(self, _):
+        self.selection_override = True
         self.selected.clear()
         self.change_page(0)
 
@@ -1025,11 +1384,11 @@ class LabelApp:
             port_icon.name, port_icon.color = ft.Icons.INFO_OUTLINE, ACCENT
             if not selected:
                 port.value = 'Selecciona una impresora instalada.' if self.windows_printers else 'Windows no devolvió impresoras instaladas.'
-                self.page.update()
+                self.safe_update()
                 return
             if selected not in self.windows_printers:
                 port.value = 'La impresora guardada no está disponible. Puedes elegir otra o volver a buscar.'
-                self.page.update()
+                self.safe_update()
                 return
             try:
                 value = await asyncio.to_thread(printer_port, selected)
@@ -1040,7 +1399,7 @@ class LabelApp:
             except Exception as exc:
                 if selected == printers.value:
                     port.value = f'No se pudo consultar el puerto: {exc}'
-            self.page.update()
+            self.safe_update()
 
         printers.on_select = update_port
 
@@ -1121,12 +1480,12 @@ class LabelApp:
             await self.clipboard.set(f'{APP_NAME}\nVersión {VERSION}\nImpresora: {printer}\nDiseño: {design}')
             self.notice('Datos de soporte copiados.')
 
-        logo = (RESOURCES / 'tectronic.png').read_bytes()
+        logo = self.brand_logo
 
         def logo_tile(size):
             return ft.Container(
                 ft.Image(src=logo, width=size - 14, height=size - 14,
-                         fit=ft.BoxFit.CONTAIN, semantics_label='Logo de Tectronic'),
+                         fit=BoxFit.CONTAIN, semantics_label='Logo de Tapatía Madererías'),
                 width=size, height=size, bgcolor=PAPER, border_radius=14, alignment=ft.Alignment.CENTER,
                 border=ft.Border.all(1, LINE),
             )
@@ -1204,7 +1563,6 @@ class LabelApp:
             ft.Row([
                 action('Ver guía rápida', lambda _: self.page.run_task(tabs.move_to, 0), ft.Icons.MENU_BOOK, primary=True),
                 action('Guardar manual en PDF', save_manual, ft.Icons.DOWNLOAD_OUTLINED),
-                action('Buscar actualizaciones', lambda _: self.page.run_task(self.check_for_updates, None), ft.Icons.UPDATE),
                 action('Contactar soporte', lambda _: self.page.run_task(tabs.move_to, 2), ft.Icons.SUPPORT_AGENT),
             ], wrap=True),
             tabs,
@@ -1229,7 +1587,7 @@ class LabelApp:
         previous = icon_action(ft.Icons.CHEVRON_LEFT, 'Página anterior', lambda _: paginate(-PAGE_SIZE))
 
         def table_row(values, *, header=False):
-            widths = (100, None, 145, 65, 125, 130)
+            widths = (100, None, 145, 65, 125, 160)
             cells = [grid_cell(value, width=width, expand=1 if width is None else None,
                                padding=7, edge=index < len(widths) - 1)
                      for index, (value, width) in enumerate(zip(values, widths))]
@@ -1249,7 +1607,7 @@ class LabelApp:
                     ft.Text(str(entry.copies), size=13),
                     truncated(states[entry.status] + (' · Reimpresión' if entry.reprint else '')),
                     action('Reimprimir', lambda _, entry=entry: self.reprint(entry, draw),
-                           ft.Icons.PRINT_OUTLINED, height=34),
+                           ft.Icons.PRINT_OUTLINED, height=34, width=150),
                 ]) for entry in found[:PAGE_SIZE]
             ] or [ft.Container(ft.Text('No se encontraron etiquetas.', color=MUTED), padding=18)]
             previous.disabled = offset == 0
@@ -1374,7 +1732,7 @@ class LabelApp:
             except Exception:
                 status.value = 'No se pudieron consultar las impresoras de Windows.'
             if dialog.open:
-                self.page.update()
+                self.safe_update()
 
         self.page.run_task(options)
 
@@ -1391,14 +1749,10 @@ class LabelApp:
                       for item in items]
         common_pedimento = ft.TextField(tooltip='No. Pedimento para todo el lote', expand=True, **compact_field_style())
         pedimentos = [
-            ft.TextField(value='', height=40, dense=True, tooltip=f'No. Pedimento de {item.sku}')
+            ft.TextField(value='', width=150, height=34, dense=True, text_size=12,
+                         tooltip=f'No. Pedimento de {item.sku}')
             for item in items
         ]
-        preview = ft.Container()
-        active_preview = 0
-        preview_key = None
-        preview_revision = 0
-        preview_lock = asyncio.Lock()
         summary = ft.Text(color=INK, weight=ft.FontWeight.W_600, expand=True)
         design_name = f'{layout[0]} ({layout[1]})' if layout else 'Sin diseño'
         configuration = ft.Container(
@@ -1418,91 +1772,6 @@ class LabelApp:
             item = items[index]
             return replace(item, attributes={**item.attributes, 'pedimento': (pedimentos[index].value or '').strip()})
 
-        def draw_preview(first, *, retry=False):
-            nonlocal preview_key, preview_revision
-            if layout is None:
-                preview_key = None
-                preview.content = message_strip('Guarda el diseño predeterminado en Configuración.', 'warning')
-                return
-            item = print_item(active_preview)
-            folio = first + active_preview
-            design_name, language, source = layout
-            values = {**item_values(item), 'folio': str(folio)}
-            labels = {**BUILTIN_FIELDS, **LABEL_FIELDS, **self.fields}
-            heading = title(f'Vista de datos · {item.sku}', 14)
-            if language != 'ZPL':
-                preview_key = None
-                fields = [
-                    ft.Text(f'{labels.get(field, field)}: {values.get(field) or "Vacío"}',
-                            size=13, selectable=True, color=MUTED)
-                    for field in design_fields(source)
-                ]
-                preview.content = form_column([
-                    heading, ft.Text('Datos que se enviarán · Folio estimado', color=MUTED, size=12),
-                    *fields,
-                ], spacing=6)
-                return
-
-            requested = (design_name, item.sku, folio, item.attributes['pedimento'])
-            if requested == preview_key and not retry:
-                return
-            preview_key = requested
-            preview_revision += 1
-            revision = preview_revision
-            zpl = render(source, 'ZPL', item, folio)
-            width_inches, height_inches = label_size(zpl)
-            width_px, height_px = width_inches * 96, height_inches * 96
-            scale = min(1, 650 / width_px, 300 / height_px)
-            dimensions = f'{width_inches * 25.4:.1f} × {height_inches * 25.4:.1f} mm'
-            display_scale = ' · Reducida para caber' if scale < 1 else ''
-            result = ft.Container(
-                ft.Row([ft.ProgressRing(width=18, height=18, stroke_width=2),
-                        ft.Text('Generando vista previa en Labelary…', color=MUTED)], spacing=10),
-                padding=14, border=ft.Border.all(1, LINE), border_radius=8, bgcolor=SOFT,
-            )
-            preview.content = form_column([
-                ft.Row([ft.Container(ft.Text(f'Vista previa ZPL · {item.sku}', size=14,
-                                             color=INK, weight=ft.FontWeight.W_700), expand=True),
-                        badge(dimensions)], vertical_alignment=ft.CrossAxisAlignment.START),
-                result,
-                ft.Text(f'203 dpi{display_scale} · Folio estimado: {folio}\n'
-                        'El ZPL de esta etiqueta se envía a Labelary.',
-                        size=12, color=MUTED),
-            ], spacing=6)
-
-            def still_current():
-                return dialog.open and preview_revision == revision and preview_key == requested
-
-            def try_again(_):
-                draw_preview(self.store.next_folio(), retry=True)
-                self.page.update()
-
-            async def load_preview():
-                await asyncio.sleep(0.4)
-                async with preview_lock:
-                    if not still_current():
-                        return
-                    try:
-                        image = await asyncio.to_thread(preview_png, zpl)
-                    except ValueError as error:
-                        if not still_current():
-                            return
-                        result.content = form_column([
-                            ft.Text(str(error), color=NOTICES['warning'][2]),
-                            ft.Row([action('Reintentar', try_again, ft.Icons.REFRESH)]),
-                        ], spacing=8)
-                    else:
-                        if not still_current():
-                            return
-                        result.content = ft.Image(
-                            src=image, width=width_px * scale, height=height_px * scale, fit=ft.BoxFit.CONTAIN,
-                            semantics_label=f'Vista previa ZPL de {item.sku}, folio estimado {folio}',
-                        )
-                        result.alignment = ft.Alignment.CENTER
-                    self.page.update()
-
-            self.page.run_task(load_preview)
-
         def update_summary(_=None):
             counts = [quantity(field.value) for field in quantities]
             count = sum(counts)
@@ -1513,15 +1782,7 @@ class LabelApp:
             summary.value = (f'{products_text} · {labels_text}' if valid_count
                              else f'Indica de 1 a {LIMIT} etiquetas en total.')
             send.disabled = not (ready and valid_count and layout is not None) or self.busy
-            draw_preview(first)
-            self.page.update()
-
-        def show_item(index):
-            nonlocal active_preview
-            batch_rows[active_preview].bgcolor = PAPER
-            active_preview = index
-            batch_rows[active_preview].bgcolor = SELECTED
-            update_summary()
+            self.safe_update()
 
         def apply_copies(_):
             for field in quantities:
@@ -1537,14 +1798,14 @@ class LabelApp:
             nonlocal ready
             if not selected:
                 printer_message.value = 'Guarda una impresora en Configuración para poder imprimir.'
-                self.page.update()
+                self.safe_update()
                 return
             try:
                 available = await asyncio.to_thread(list_printers)
             except Exception:
                 if dialog.open:
                     printer_message.value = 'No se pudieron consultar las impresoras. Revísalas en Configuración.'
-                    self.page.update()
+                    self.safe_update()
                 return
             if not dialog.open:
                 return
@@ -1614,24 +1875,21 @@ class LabelApp:
         for entry in [*quantities, *pedimentos]:
             entry.on_change = update_summary
 
-        def batch_row(product, copy, pedimento, view, *, header=False, selected=False):
+        def batch_row(product, copy, pedimento, *, header=False):
             return grid_row([
                 grid_cell(product, expand=4), grid_cell(copy, width=96, padding=8),
-                grid_cell(pedimento, expand=3), grid_cell(view, width=48, padding=5, edge=False),
-            ], header=header, selected=selected)
+                grid_cell(pedimento, width=170, padding=8, edge=False),
+            ], header=header)
 
         batch_rows = [
             batch_row(
                 truncated(' · '.join(filter(None, (item.name, item.sku, label_values(item).get('medidas'))))),
                 entry, pedimentos[index],
-                icon_action(ft.Icons.VISIBILITY_OUTLINED, f'Ver etiqueta de {item.sku}',
-                            lambda _, index=index: show_item(index)),
-                selected=index == active_preview,
             ) for index, (item, entry) in enumerate(zip(items, quantities))
         ]
         batch = grid_frame(form_column([
             batch_row(title('Producto', 13), title('Copias', 13), title('No. Pedimento', 13),
-                      ft.Text(''), header=True),
+                      header=True),
             ft.Container(ft.ListView(controls=batch_rows, spacing=0),
                          height=min(172, len(batch_rows) * 43)),
         ], spacing=0))
@@ -1649,7 +1907,6 @@ class LabelApp:
                     action('Aplicar pedimento', apply_pedimento, height=COMPACT_HEIGHT, width=175)],
                    spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             batch,
-            surface(preview, padding=12),
         ], spacing=10), width=760), [footer], max_height=800, footer_gap=12)
         update_summary()
         self.page.run_task(load_options)
@@ -1657,17 +1914,22 @@ class LabelApp:
 
 def startup_panel(*, retry=None):
     if retry is None:
+        brand_logo = BRAND_LOGO.read_bytes()
         indicator = ft.Container(
             ft.Stack([
-                ft.ProgressRing(width=76, height=76, stroke_width=3, color=ACCENT, bgcolor=SOFT,
+                ft.ProgressRing(width=98, height=98, stroke_width=3, color=FOREST,
                                 semantics_label='Cargando catálogo'),
-                ft.Container(ft.Icon(ft.Icons.LAYERS_OUTLINED, size=29, color=ACCENT),
-                             width=54, height=54, border_radius=16, bgcolor=SELECTED,
-                             alignment=ft.Alignment.CENTER),
-            ], width=76, height=76, alignment=ft.Alignment.CENTER),
+                ft.Image(src=brand_logo, width=66, height=56,
+                         fit=BoxFit.CONTAIN, semantics_label='Logo Tapatía Madererías'),
+            ], width=98, height=98, alignment=ft.Alignment.CENTER),
             alignment=ft.Alignment.CENTER,
         )
-        status = [ft.Text('Abriendo el catálogo…', color=MUTED, size=14, text_align=ft.TextAlign.CENTER)]
+        status = [ft.Text('Cargando...', color=MUTED, size=12, text_align=ft.TextAlign.CENTER)]
+        return ft.Container(
+            ft.Column([indicator, *status], tight=True, spacing=10,
+                      horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            expand=True, alignment=ft.Alignment.CENTER, bgcolor=WORKSPACE,
+        )
     else:
         indicator = ft.Icon(ft.Icons.ERROR_OUTLINE, color=DANGER, size=38)
         status = [
@@ -1676,20 +1938,15 @@ def startup_panel(*, retry=None):
             action('Reintentar', retry, ft.Icons.REFRESH, primary=True),
         ]
     return ft.Container(
-        ft.Container(
-            ft.Column([indicator, ft.Text(APP_NAME, size=24, weight=ft.FontWeight.W_700, color=INK,
-                                         text_align=ft.TextAlign.CENTER), *status], tight=True, spacing=12,
-                      horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-            width=380, bgcolor=PAPER, border_radius=22, border=ft.Border.all(1, LINE),
-            padding=ft.Padding.symmetric(horizontal=28, vertical=32),
-            shadow=ft.BoxShadow(blur_radius=28, color='#18344F69', offset=ft.Offset(0, 10)),
-        ),
+        ft.Column([indicator, *status], tight=True, spacing=12,
+                  horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         expand=True, alignment=ft.Alignment.CENTER, bgcolor=WORKSPACE,
     )
 
 
 async def main(page: ft.Page):
     page.title = APP_NAME
+    page.window.icon = str(BRAND_ICON)
     page.theme = ft.Theme(font_family='Segoe UI', color_scheme_seed=ACCENT)
     page.theme_mode = ft.ThemeMode.LIGHT
     page.padding = 0
@@ -1706,17 +1963,12 @@ async def main(page: ft.Page):
     async def load(_=None):
         page.controls[:] = [startup_panel()]
         page.update()
-        started = asyncio.get_running_loop().time()
         try:
             store, products = await asyncio.to_thread(open_catalog)
         except (OSError, sqlite3.Error, ValueError):
             page.controls[:] = [startup_panel(retry=load)]
             page.update()
             return
-        # Keep fast loads visible briefly to avoid a single-frame flash.
-        remaining = 0.55 - (asyncio.get_running_loop().time() - started)
-        if remaining > 0:
-            await asyncio.sleep(remaining)
         page.controls.clear()
         LabelApp(page, store, products)
 

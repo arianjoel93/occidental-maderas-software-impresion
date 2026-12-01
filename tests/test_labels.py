@@ -125,6 +125,14 @@ class LabelsTest(unittest.TestCase):
             self.assertEqual(payload.count(b'^FD_31^FS'), 3)
             self.assertEqual(payload.count(b'^FD_32^FS'), 2)
 
+    def test_last_print_item_is_persisted_for_next_workspace(self):
+        with TemporaryDirectory() as directory:
+            db = LabelStore(Path(directory) / 'labels.sqlite3')
+            item = Item('A-1', 'Tabla de pino', 'Madera', {'piezas': '4'})
+            db.prepare_print_batch([(item, 1)], ('Base', 'ZPL', DEFAULT_ZPL))
+            self.assertEqual(db.last_print_item(), item)
+            self.assertEqual(LabelStore(db.path).last_print_item(), item)
+
     def test_history_search_and_exact_reprint(self):
         with TemporaryDirectory() as directory:
             db = LabelStore(Path(directory) / 'labels.sqlite3')

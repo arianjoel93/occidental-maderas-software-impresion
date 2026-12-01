@@ -1,10 +1,60 @@
 import inspect
 import unittest
 
-from occidental.flet_app import LabelApp, main
+from occidental.flet_app import (
+    LabelApp, WOODLAND_BACKGROUND_BASE64, WOODLAND_BACKGROUND_DATA_URI, main, startup_panel,
+)
 
 
 class GuiSmokeTest(unittest.TestCase):
     def test_application_entrypoint_and_navigation_are_importable(self):
         self.assertTrue(inspect.iscoroutinefunction(main))
         self.assertIn('Historial', inspect.getsource(LabelApp.navigate))
+
+    def test_branding_replaces_old_menu_mark_and_update_button(self):
+        self.assertNotIn("title('OM'", inspect.getsource(LabelApp.draw_navigation))
+        self.assertNotIn('Buscar actualizaciones', inspect.getsource(LabelApp.help_page))
+
+    def test_print_workspace_keeps_label_preview_and_catalog_selection(self):
+        source = inspect.getsource(LabelApp.print_workspace)
+        self.assertIn('preview_png', source)
+        self.assertIn('Seleccionar desde el catálogo', source)
+        self.assertIn('Imprimir manual', source)
+        self.assertIn("content='Imprimir'", source)
+        self.assertNotIn('import_button = ft.FilledButton', source)
+        self.assertNotIn("'Impresora:'", source)
+        self.assertNotIn("'Copias por registro:'", source)
+        self.assertIn("selection_label = 'Sin selección'", source)
+        self.assertIn('selection_override', source)
+        self.assertIn('checkbox(value=item.sku in reference_skus', source)
+        self.assertNotIn("title('Pedimento'", source)
+
+    def test_catalog_has_global_selection_and_compact_pagination(self):
+        source = inspect.getsource(LabelApp.catalog) + inspect.getsource(LabelApp.draw_products)
+        self.assertIn('Seleccionar todo el catálogo', source)
+        self.assertIn('toggle_all_catalog', source)
+        self.assertIn('Borrar selección', source)
+        self.assertIn('Página {self.catalog_page + 1} de {page_count}', source)
+        self.assertIn('border_radius=12', source)
+
+    def test_client_background_is_embedded_as_base64(self):
+        self.assertGreater(len(WOODLAND_BACKGROUND_BASE64), 500)
+        self.assertTrue(WOODLAND_BACKGROUND_DATA_URI.startswith('data:image/jpeg;base64,'))
+
+    def test_startup_spinner_uses_only_logo_and_loading_text(self):
+        source = inspect.getsource(startup_panel)
+        self.assertIn("'Cargando...'", source)
+        self.assertIn("ft.ProgressRing(width=98", source)
+        self.assertNotIn('APP_NAME, size=24', source)
+        self.assertNotIn('shadow=ft.BoxShadow', source)
+
+    def test_history_reprint_and_batch_preview_navigation(self):
+        history_source = inspect.getsource(LabelApp.history)
+        workspace_source = inspect.getsource(LabelApp.print_workspace)
+        self.assertIn('width=150', history_source)
+        self.assertIn('move_preview', workspace_source)
+        self.assertIn("f'{preview_index + 1} / {len(preview_items)}'", workspace_source)
+        self.assertIn('CHEVRON_LEFT', workspace_source)
+        self.assertIn('CHEVRON_RIGHT', workspace_source)
+        self.assertIn('CircleBorder()', workspace_source)
+        self.assertIn('icon_color=INK', workspace_source)
