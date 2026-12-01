@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-sca:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock.txt
+            requirements-security.lock.txt
+
+      - name: Install application dependencies from lockfile
+        run: python -m pip install --require-hashes -r requirements.lock.txt
+
+      - name: Install SCA tool from lockfile
+        run: python -m pip install --require-hashes -r requirements-security.lock.txt
+
+      - name: Run SCA
+        run: python -m pip_audit -r requirements.lock.txt --strict
+
+      - name: Compile sources
+        run: python -B -m compileall -q main.py occidental tests
+
+      - name: Run tests
+        run: python -B -m unittest discover -s tests -v

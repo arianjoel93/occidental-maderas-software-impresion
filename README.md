@@ -48,3 +48,19 @@ Consulta las [bases del proyecto](docs/bases-del-proyecto.md) para ver el contra
 ## Instalador para Windows
 
 El instalador de Inno Setup se define en `installer/ControlImpresion.iss`. Compílalo con `ISCC.exe installer\ControlImpresion.iss` después de generar `dist-flet\OccidentalMaderas.exe` y preparar `dist-flet\catalogo-inicial.sqlite3` con el catálogo autorizado para la entrega. Usa una base nueva para el catálogo inicial. El instalador copia esa base solo si el perfil aún no tiene una y la conserva al desinstalar.
+
+## Seguridad y releases
+
+La aplicación almacena la base en `%LOCALAPPDATA%\Occidental Maderas`, activa `PRAGMA foreign_keys=ON`, aplica migraciones versionadas y crea respaldos diarios protegidos con Windows DPAPI en la carpeta `backups`. Para revisar los respaldos o restaurar uno desde una consola de Windows:
+
+```powershell
+python -m occidental.backup_cli list
+python -m occidental.backup_cli backup
+python -m occidental.backup_cli restore etiquetas-YYYYMMDD-HHMMSS.sqlite3.dpapi
+```
+
+Los logs estructurados se guardan en `%LOCALAPPDATA%\Occidental Maderas\logs\application.log` con rotación. `requirements.lock.txt` y `requirements-security.lock.txt` fijan dependencias y hashes; se regeneran desde sus archivos `.in` con `pip-tools` y la pipeline ejecuta `pip-audit` antes de cada publicación.
+
+La pipeline de GitHub Actions (`.github/workflows/release.yml`) construye el EXE y el instalador, exige firma Authenticode, verifica ambas firmas y publica `SHA256SUMS.txt` junto con los artefactos. Requiere los secretos `WINDOWS_SIGNING_CERTIFICATE_BASE64` y `WINDOWS_SIGNING_CERTIFICATE_PASSWORD`; el certificado debe incluir una cadena de confianza válida para distribución.
+
+La aplicación también comprueba actualizaciones al iniciar y ofrece **Buscar actualizaciones** en **Ayuda**. Solo propone releases con una versión mayor, descarga el instalador por HTTPS, verifica el SHA-256 publicado y valida Authenticode antes de permitir la instalación. Para desactivar la comprobación automática en una estación administrada, define `OCCIDENTAL_DISABLE_UPDATES=1`.
