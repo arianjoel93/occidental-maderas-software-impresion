@@ -876,21 +876,31 @@ class LabelApp:
             bgcolor='#F4FCFC', border=ft.Border.all(1, '#1495A7'), border_radius=5,
             padding=ft.Padding(left=7, right=2, top=2, bottom=2),
         )
-        self.catalog_search_row = ft.Row([
-            self.search_box, self.filter_button, self.columns_button,
-        ], spacing=8, alignment=ft.MainAxisAlignment.CENTER,
-           vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        self.catalog_search_surface = ft.Container(
+            ft.Row([
+                self.search_box, self.filter_button, self.columns_button,
+                ft.Container(expand=True),
+                *([action('Importar Excel o CSV', self.import_catalog,
+                          ft.Icons.UPLOAD_FILE_OUTLINED, primary=True, height=40)]
+                  if not self.products else []),
+                self.catalog_commands,
+            ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            bgcolor=PAPER, border=ft.Border.all(1, LINE), border_radius=12,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+        )
         self.selection_actions_row = ft.Container(
             ft.Row([
                 self.selection_bar,
+                ft.Container(expand=True),
                 ft.Row([self.batch_delete, self.batch_print],
                        spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                self.catalog_commands,
             ], spacing=12, alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor=SOFT, border=ft.Border.all(1, LINE), border_radius=12,
-            padding=ft.Padding.symmetric(horizontal=12, vertical=7),
+            bgcolor=PAPER, border=ft.Border.all(1, LINE), border_radius=12,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
         )
-        self.catalog_context_row = ft.Container(self.catalog_search_row)
+        self.catalog_context_row = ft.Container(self.catalog_search_surface, padding=0)
         self.pagination = ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
         self.page_checkbox = checkbox(tooltip='Seleccionar página', on_change=self.toggle_page_selection)
         header = self.product_row(self.page_checkbox, title('SKU', 13), title('Producto', 13),
@@ -905,17 +915,13 @@ class LabelApp:
             self.wide_table = None
             table = self.catalog_grid
         self.content.controls = [
-            ft.Row([ft.Container(expand=True),
-                    *([action('Importar Excel o CSV', self.import_catalog, ft.Icons.UPLOAD_FILE_OUTLINED,
-                              primary=True, height=40)] if not self.products else []),
-                    self.catalog_commands],
-                   height=40, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             self.catalog_context_row,
             ft.Container(
                 ft.Column([table], horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                           scroll=ft.ScrollMode.AUTO),
                 expand=True, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
                 bgcolor=WORKSPACE, border=ft.Border.all(1, LINE), border_radius=12,
+                padding=5,
             ),
             self.pagination,
         ]
@@ -1046,7 +1052,7 @@ class LabelApp:
         self.selection_count.value = '1 seleccionado' if count == 1 else f'{count} seleccionados'
         self.batch_print.disabled = self.batch_delete.disabled = not count
         self.batch_print.visible = self.batch_delete.visible = bool(count)
-        self.catalog_context_row.content = self.selection_actions_row if count else self.catalog_search_row
+        self.catalog_context_row.content = self.selection_actions_row if count else self.catalog_search_surface
         all_selected = bool(self.products) and count == len(self.products)
         total_label = f'{len(self.products)}+'
         self.select_all.content = (f'Todos {total_label} seleccionados'

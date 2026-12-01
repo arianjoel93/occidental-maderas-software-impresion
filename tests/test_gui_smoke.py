@@ -41,7 +41,7 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn('self.selection_bar = ft.Container', source)
         self.assertIn("self.select_all.content = (f'Todos {total_label} seleccionados'", source)
         self.assertIn('self.clear_selection_button.visible = bool(count)', source)
-        self.assertIn('self.catalog_context_row.content = self.selection_actions_row if count else self.catalog_search_row', source)
+        self.assertIn('self.catalog_context_row.content = self.selection_actions_row if count else self.catalog_search_surface', source)
         self.assertIn("action('Eliminar'", source)
         self.assertIn('self.batch_print.visible = self.batch_delete.visible = bool(count)', source)
         self.assertIn('shape=ft.CircleBorder()', source)
@@ -60,6 +60,7 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn("self.search_box.border_radius = 22", catalog_source)
         self.assertIn('self.filter_button = ft.PopupMenuButton', catalog_source)
         self.assertIn('self.columns_button = ft.IconButton', catalog_source)
+        self.assertIn('self.catalog_commands,', catalog_source)
 
     def test_catalog_layout_keeps_table_tall_and_selection_reactive(self):
         catalog_source = (inspect.getsource(LabelApp.catalog) + inspect.getsource(LabelApp.draw_products) +
@@ -67,6 +68,7 @@ class GuiSmokeTest(unittest.TestCase):
         selection_source = inspect.getsource(LabelApp.toggle_page_selection)
         self.assertIn('available = (self.page.height or 720) - 205', catalog_source)
         self.assertIn('self.pagination,', catalog_source)
+        self.assertIn('padding=5,', catalog_source)
         self.assertIn('self.refresh_catalog_view()', selection_source)
         self.assertNotIn('self.draw_navigation()', selection_source)
         self.assertNotIn('ft.Container(\n                ft.Text(f\'Página', catalog_source)
