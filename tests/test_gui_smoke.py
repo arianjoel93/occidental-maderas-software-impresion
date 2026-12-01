@@ -2,7 +2,8 @@ import inspect
 import unittest
 
 from occidental.flet_app import (
-    LabelApp, WOODLAND_BACKGROUND_BASE64, WOODLAND_BACKGROUND_DATA_URI, main, startup_panel,
+    LabelApp, WOODLAND_BACKGROUND_BASE64, WOODLAND_BACKGROUND_DATA_URI, main, manual_field_keys,
+    startup_panel,
 )
 
 
@@ -47,6 +48,20 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn("ft.ProgressRing(width=98", source)
         self.assertNotIn('APP_NAME, size=24', source)
         self.assertNotIn('shadow=ft.BoxShadow', source)
+
+    def test_manual_form_uses_only_configured_label_variables(self):
+        fields = {
+            'espesor': 'Espesor', 'ancho': 'Ancho', 'largo': 'Largo',
+            'piezas': 'Piezas', 'color': 'Color',
+        }
+        self.assertEqual(
+            manual_field_keys(('folio', 'fecha_entrada', 'qr_occma'), fields),
+            ['description', 'espesor', 'ancho', 'largo', 'piezas', 'pedimento'],
+        )
+        self.assertEqual(
+            manual_field_keys(('nombre', 'color', 'folio'), fields),
+            ['name', 'color'],
+        )
 
     def test_history_reprint_and_batch_preview_navigation(self):
         history_source = inspect.getsource(LabelApp.history)

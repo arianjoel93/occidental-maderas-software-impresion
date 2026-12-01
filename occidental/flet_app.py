@@ -146,6 +146,36 @@ def compact_select(*, value, options):
                        **compact_field_style())
 
 
+MANUAL_TOKEN_DEPENDENCIES = {
+    'clase': ('description',),
+    'medidas': ('espesor', 'ancho', 'largo'),
+    'piezas_texto': ('piezas',),
+    'qr_occma': ('espesor', 'ancho', 'largo', 'description', 'piezas', 'pedimento'),
+}
+
+
+def manual_field_keys(tokens, catalog_fields):
+    """Return only the editable values needed by the configured label."""
+    direct = {'sku': 'sku', 'nombre': 'name', 'descripcion': 'description'}
+    available = set(catalog_fields) | {'sku', 'name', 'description', 'pedimento'}
+    required = []
+
+    def add(field):
+        if field in available and field not in required:
+            required.append(field)
+
+    for token in tokens:
+        if token in {'folio', 'fecha_entrada'}:
+            continue
+        for field in MANUAL_TOKEN_DEPENDENCIES.get(token, (direct.get(token, token),)):
+            add(field)
+
+    preferred = ('sku', 'name', 'description', 'espesor', 'ancho', 'largo', 'piezas', 'pedimento')
+    ordered = [field for field in preferred if field in required]
+    ordered.extend(field for field in catalog_fields if field in required and field not in ordered)
+    return ordered
+
+
 def grid_frame(content, *, expand=False):
     return ft.Container(content, expand=expand, border=ft.Border.all(1, LINE),
                         border_radius=9, clip_behavior=ft.ClipBehavior.ANTI_ALIAS)
@@ -669,42 +699,84 @@ class LabelApp:
         set_preview(active)
     def manual_print(self):
         fields = self.store.catalog_fields()
+        records = {record[0]: record for record in self.store.designs()}
+        layout = records.get(self.store.setting('design'))
+        design_name = layout[0] if layout else 'Sin diseño configurado'
+        tokens = design_fields(layout[2]) if layout else ()
+        field_keys = manual_field_keys(tokens, fields)
         try:
             draft = json.loads(self.store.setting('manual_draft', '{}'))
         except (TypeError, ValueError, json.JSONDecodeError):
             draft = {}
         draft_attributes = draft.get('attributes') or {}
-        sku = ft.TextField(label='SKU o código', value=draft.get('sku', ''), autofocus=True, **FIELD_STYLE)
-        name = ft.TextField(label='Producto', value=draft.get('name', ''), **FIELD_STYLE)
-        description = ft.TextField(label='Descripción o clase', value=draft.get('description', ''), **FIELD_STYLE)
-        attributes = {
-            field: ft.TextField(label=label, value=draft_attributes.get(field, ''), **FIELD_STYLE)
-            for field, label in fields.items()
-            if field not in {'folio', 'fecha_entrada'}
+        labels = {
+            'sku': 'SKU o código', 'name': 'Producto', 'description': 'Descripción o clase',
+            'pedimento': 'No. Pedimento', **OCCMA_FIELDS, **fields,
         }
+        controls = {}
+        for index, field in enumerate(field_keys):
+            controls[field] = ft.TextField(
+                label=labels.get(field, field.replace('_', ' ').capitalize()),
+                value=draft.get(field, '') if field in {'sku', 'name', 'description'}
+                else draft_attributes.get(field, ''),
+                autofocus=index == 0, **FIELD_STYLE,
+            )
+
+        def value(field):
+            control = controls.get(field)
+            if control is not None:
+                return (control.value or '').strip()
+            if field in {'sku', 'name', 'description'}:
+                return (draft.get(field, '') or '').strip()
+            return (draft_attributes.get(field, '') or '').strip()
+
+        def field_rows():
+            rows = []
+            for index in range(0, len(field_keys), 2):
+                row_controls = [controls[field] for field in field_keys[index:index + 2]]
+                for control in row_controls:
+                    control.expand = True
+                rows.append(ft.Row(row_controls, spacing=12))
+            return rows
 
         def continue_to_print(_):
-            if not (sku.value or '').strip() or not (name.value or '').strip():
-                self.notice('Captura el SKU y el nombre del producto.', kind='warning', heading='Faltan datos')
+            missing = [labels.get(field, field) for field in field_keys if not value(field)]
+            if missing:
+                self.notice('Captura: ' + ', '.join(missing) + '.', kind='warning', heading='Faltan datos para la etiqueta')
                 return
-            item = Item((sku.value or '').strip().upper(), (name.value or '').strip(),
-                        (description.value or '').strip(),
-                        {field: (control.value or '').strip() for field, control in attributes.items()})
+            item = Item(
+                (value('sku') or 'MANUAL').upper(), value('name') or 'Producto manual', value('description'),
+                {field: value(field) for field in fields},
+            )
+            if 'pedimento' in controls:
+                item = replace(item, attributes={**item.attributes, 'pedimento': value('pedimento')})
             self.store.save_setting('manual_draft', json.dumps({
-                'sku': item.sku, 'name': item.name, 'description': item.description,
+                'sku': value('sku'), 'name': value('name'), 'description': value('description'),
                 'attributes': item.attributes,
             }))
             self.close()
             self.prepare([item])
 
-        self.dialog('Imprimir manual', ft.Container(form_column([
-            message_strip('El folio y la fecha de entrada se generan automáticamente al imprimir.', 'info'),
-            ft.Row([sku, name], spacing=12), description,
-            *attributes.values(),
-        ], spacing=10), width=700), [
+        if layout:
+            design_note = f'La etiqueta «{design_name}» solicita {len(field_keys)} dato(s) capturable(s). Folio y fecha se generan automáticamente.'
+        else:
+            design_note = 'Configura un diseño predeterminado antes de imprimir. Folio y fecha se generan automáticamente.'
+        body = [
+            ft.Container(
+                ft.Row([ft.Icon(ft.Icons.LOCAL_OFFER_OUTLINED, color=ACCENT, size=22),
+                        ft.Column([ft.Text('Datos de la etiqueta', weight=ft.FontWeight.W_700, color=INK),
+                                   ft.Text(design_note, size=13, color=MUTED)], spacing=2, expand=True)], spacing=10),
+                padding=12, bgcolor=SOFT, border_radius=9,
+            ),
+        ]
+        if field_keys:
+            body.extend(field_rows())
+        else:
+            body.append(message_strip('Este diseño solo usa datos automáticos; no hay campos manuales que capturar.', 'info'))
+        self.dialog('Imprimir manual', ft.Container(form_column(body, spacing=12), width=740), [
             action('Cancelar', lambda _: self.close()),
-            action('Continuar a impresión', continue_to_print, ft.Icons.PRINT_OUTLINED, primary=True),
-        ], max_height=680)
+            action('Continuar a impresión', continue_to_print, ft.Icons.PRINT_OUTLINED, primary=True, width=190),
+        ], max_height=700)
 
     def catalog(self):
         self.fields = self.store.catalog_fields()

@@ -30,7 +30,7 @@ GUIDE = (
     ('Preparar e imprimir', (
         'Desde Impresión pulsa Imprimir para abrir la preparación del lote. En Aplicar al lote puedes asignar un pedimento y una cantidad de copias a todas las filas.',
         'Ajusta las excepciones por fila. Las copias de un producto comparten folio y pedimento. La vista previa se puede recorrer con las flechas del encabezado.',
-        'En el menú ⋯ elige Imprimir manual para capturar un producto sin guardarlo en la base. El folio y la fecha se generan automáticamente.',
+        'En el menú ⋯ elige Imprimir manual para capturar un producto sin guardarlo en la base. La ventana muestra solo los campos que utiliza el diseño configurado; el folio y la fecha se generan automáticamente.',
         'Pulsa Imprimir y verifica la salida física. Trabajo enviado indica que Windows recibió el trabajo.',
     )),
     ('Consultar y reimprimir', (

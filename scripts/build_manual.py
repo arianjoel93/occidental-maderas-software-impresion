@@ -110,6 +110,7 @@ story.extend(section("4. Vista previa e impresión", "La vista previa permite co
     "Cuando hay varias etiquetas seleccionadas, use los botones circulares de anterior y siguiente para verlas una por una.",
     "El botón Imprimir envía los registros activos del lote. Si se desactiva una fila, esa etiqueta ya no participa.",
     "Revise impresora, formato y copias por registro antes de confirmar el trabajo.",
+    "Desde el menú de tres puntos puede abrir Imprimir manual. El formulario se adapta al diseño configurado y muestra solo las variables que utiliza; folio y fecha de entrada se generan automáticamente.",
 ]))
 story.append(P("Consejo: si la vista previa no corresponde al registro esperado, vuelva a seleccionar la fila en la tabla y verifique el contador antes de imprimir.", "Callout"))
 story.append(PageBreak())

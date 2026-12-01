@@ -18,7 +18,7 @@ La pantalla **Impresión** muestra una etiqueta de ejemplo cuando no hay selecci
 
 La vista inicial **Impresión** muestra la etiqueta renderizada por Labelary junto con la tabla de datos que se enviará a la impresora. El menú superior permite abrir **Impresión**, **Catálogo**, **Diseños** y **Configuración**. Pasa el cursor por un icono para ver su nombre.
 
-En **Impresión**, usa el menú ⋯ para **Seleccionar desde el catálogo**, **Imprimir manual** o **Historial de impresión**. El botón **Imprimir** prepara el lote. Si hay varios productos seleccionados, las flechas de la vista previa permiten revisar una etiqueta a la vez. El folio y la fecha de entrada se generan automáticamente; la captura manual no los solicita.
+En **Impresión**, usa el menú ⋯ para **Seleccionar desde el catálogo**, **Imprimir manual** o **Historial de impresión**. El botón **Imprimir** prepara el lote. Si hay varios productos seleccionados, las flechas de la vista previa permiten revisar una etiqueta a la vez. El folio y la fecha de entrada se generan automáticamente; la captura manual no los solicita. La ventana manual se adapta al diseño configurado y muestra únicamente las variables que necesita esa etiqueta.
 
 En las filas del catálogo, los iconos de lápiz y papelera permiten editar y eliminar. Para imprimir uno o más productos, marca sus casillas y pulsa **Imprimir lote**. Para borrar un lote, marca los productos, elige **Eliminar** y confirma la operación.
 
