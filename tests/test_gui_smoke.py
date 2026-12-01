@@ -56,8 +56,20 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn("content='Importar Excel o CSV'", navigation_source)
         self.assertIn("primary=True, height=COMPACT_HEIGHT", catalog_source)
         self.assertIn("self.search_box.bgcolor = '#00FFFFFF'", catalog_source)
-        self.assertIn("self.search_box.border_color = INK", catalog_source)
-        self.assertIn("field_filter.height", catalog_source)
+        self.assertIn("'Buscar producto, SKU o descripción…', width=360", catalog_source)
+        self.assertIn("self.search_box.border_radius = 22", catalog_source)
+        self.assertIn('self.filter_button = ft.PopupMenuButton', catalog_source)
+        self.assertIn('self.columns_button = ft.IconButton', catalog_source)
+
+    def test_catalog_layout_keeps_table_tall_and_selection_reactive(self):
+        catalog_source = (inspect.getsource(LabelApp.catalog) + inspect.getsource(LabelApp.draw_products) +
+                          inspect.getsource(LabelApp.size_catalog_grid))
+        selection_source = inspect.getsource(LabelApp.toggle_page_selection)
+        self.assertIn('available = (self.page.height or 720) - 250', catalog_source)
+        self.assertIn('self.pagination,', catalog_source)
+        self.assertIn('self.refresh_catalog_view()', selection_source)
+        self.assertNotIn('self.draw_navigation()', selection_source)
+        self.assertNotIn('ft.Container(\n                ft.Text(f\'Página', catalog_source)
 
     def test_saving_settings_returns_to_print_workspace(self):
         source = inspect.getsource(LabelApp.settings)

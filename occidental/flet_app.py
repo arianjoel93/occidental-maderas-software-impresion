@@ -806,40 +806,44 @@ class LabelApp:
             self.search_field = ''
         self.search_box = ft.TextField(
             value=self.search, hint_text='Buscar clase o medida…' if self.occma_catalog else
-            'Buscar producto, SKU o descripción…', expand=True,
+            'Buscar producto, SKU o descripción…', width=360,
             prefix_icon=ft.Icons.SEARCH, **compact_field_style(),
             on_change=self.filter_catalog,
         )
-        self.search_box.height = COMPACT_HEIGHT
+        self.search_box.height = 42
         self.search_box.bgcolor = '#00FFFFFF'
         self.search_box.fill_color = '#00FFFFFF'
-        self.search_box.border_color = INK
-        self.search_box.focused_border_color = INK
+        self.search_box.border_color = '#7D858D'
+        self.search_box.focused_border_color = ACCENT
         self.search_box.border_width = 1.4
-        self.search_box.focused_border_width = 1.4
-        self.search_box.border_radius = 8
-        field_filter = compact_select(value=self.search_field, options=[
-            ft.DropdownOption(key='', text='Todos'),
-            *[ft.DropdownOption(key=field, text=label) for field, label in search_fields.items()],
-        ])
-        field_filter.width = 160
-        field_filter.height = COMPACT_HEIGHT
-        field_filter.leading_icon = ft.Icons.FILTER_LIST_OUTLINED
-        field_filter.bgcolor = '#00FFFFFF'
-        field_filter.fill_color = '#00FFFFFF'
-        field_filter.border_color = INK
-        field_filter.focused_border_color = INK
-        field_filter.border_width = 1.4
-        field_filter.focused_border_width = 1.4
-        field_filter.border_radius = 8
-        field_filter.tooltip = 'Filtros de búsqueda'
+        self.search_box.focused_border_width = 1.8
+        self.search_box.border_radius = 22
 
-        def change_filter(event):
-            self.search_field = event.control.value or ''
+        def change_filter(field):
+            self.search_field = field
             self.catalog_page = 0
-            self.change_page(0)
+            self.refresh_catalog_view()
 
-        field_filter.on_select = change_filter
+        filter_items = [
+            ft.PopupMenuItem(
+                content=('✓ ' if field == self.search_field else '') + label,
+                on_click=lambda _, field=field: change_filter(field),
+            )
+            for field, label in {'': 'Todos', **search_fields}.items()
+        ]
+        self.filter_button = ft.PopupMenuButton(
+            icon=ft.Icons.FILTER_LIST_OUTLINED, tooltip='Buscar en', items=filter_items,
+            width=42, height=42, padding=0,
+        )
+        self.columns_button = ft.IconButton(
+            icon=ft.Icons.VIEW_COLUMN_OUTLINED, icon_color=INK,
+            tooltip='Columnas', on_click=self.choose_columns,
+            width=42, height=42, padding=0,
+            style=ft.ButtonStyle(
+                shape=ft.RoundedRectangleBorder(radius=10),
+                overlay_color='#18344F18',
+            ),
+        )
         self.catalog_rows = ft.Column(expand=True, spacing=0, scroll=ft.ScrollMode.AUTO)
         self.catalog_commands = ft.Row(tight=True)
         self.selection_count = ft.Text('', size=13, color=ACCENT, weight=ft.FontWeight.W_600)
@@ -871,11 +875,9 @@ class LabelApp:
             padding=ft.Padding(left=7, right=2, top=2, bottom=2),
         )
         self.catalog_search_row = ft.Row([
-            self.search_box, ft.Text('Buscar en:', weight=ft.FontWeight.W_600),
-            field_filter,
-            action('Columnas', self.choose_columns, ft.Icons.VIEW_COLUMN_OUTLINED,
-                   height=COMPACT_HEIGHT),
-        ], spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+            self.search_box, self.filter_button, self.columns_button,
+        ], spacing=8, alignment=ft.MainAxisAlignment.CENTER,
+           vertical_alignment=ft.CrossAxisAlignment.CENTER)
         self.selection_actions_row = ft.Container(
             ft.Row([
                 self.selection_bar,
@@ -913,9 +915,7 @@ class LabelApp:
                 expand=True, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
                 bgcolor=WORKSPACE, border=ft.Border.all(1, LINE), border_radius=12,
             ),
-            ft.Container(self.pagination, bgcolor=WARM_SURFACE,
-                         border=ft.Border.all(1, LINE), border_radius=12,
-                         padding=ft.Padding.symmetric(horizontal=12, vertical=7)),
+            self.pagination,
         ]
         self.draw_products()
     def catalog_table_width(self):
@@ -964,8 +964,8 @@ class LabelApp:
 
     def size_catalog_grid(self):
         rows_height = 43 * len(self.visible_products) if self.visible_products else 68
-        available = (self.page.height or 720) - 340
-        self.catalog_grid.height = min(42 + rows_height, max(110, available))
+        available = (self.page.height or 720) - 250
+        self.catalog_grid.height = min(42 + rows_height, max(200, available))
 
     def product_row(self, mark, sku, name, description, operation, *, extras=(), header=False, selected=False):
         cells = [grid_cell(mark, width=52, padding=4), grid_cell(sku, expand=2, visible=not self.occma_catalog),
@@ -982,18 +982,18 @@ class LabelApp:
             self.selected.update(page_skus)
         else:
             self.selected.difference_update(page_skus)
-        self.change_page(0)
+        self.refresh_catalog_view()
 
     def toggle_all_catalog(self, _):
         self.selection_override = True
         all_selected = bool(self.products) and len(self.selected) == len(self.products)
         self.selected = set() if all_selected else {item.sku for item in self.products}
-        self.change_page(0)
+        self.refresh_catalog_view()
 
     def filter_catalog(self, event):
         self.search = event.control.value or ''
         self.catalog_page = 0
-        self.change_page(0)
+        self.refresh_catalog_view()
 
     def draw_products(self):
         term = key(self.search)
@@ -1061,19 +1061,14 @@ class LabelApp:
                 ft.Icon(ft.Icons.INVENTORY_2_OUTLINED, color=ACCENT, size=19),
                 ft.Text(summary, color=MUTED, size=13),
             ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Container(ft.Row([
+            ft.Row([
                 pager_button(ft.Icons.CHEVRON_LEFT, 'Página anterior', -1,
                              self.catalog_page == 0),
-                ft.Container(
-                    ft.Text(f'Página {self.catalog_page + 1} de {page_count}',
-                            color=INK, size=13, weight=ft.FontWeight.W_600),
-                    bgcolor=PAPER, border=ft.Border.all(1, LINE), border_radius=7,
-                    padding=ft.Padding.symmetric(horizontal=12, vertical=7),
-                ),
+                ft.Text(f'Página {self.catalog_page + 1} de {page_count}',
+                        color=INK, size=13, weight=ft.FontWeight.W_600),
                 pager_button(ft.Icons.CHEVRON_RIGHT, 'Página siguiente', 1,
                              self.catalog_page == last_page),
-            ], spacing=5, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=SOFT, border=ft.Border.all(1, LINE), border_radius=10, padding=4),
+            ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
         ]
 
     def change_page(self, step):
@@ -1082,33 +1077,37 @@ class LabelApp:
         self.draw_navigation()
         self.page.update()
 
+    def refresh_catalog_view(self):
+        self.draw_products()
+        self.page.update()
+
     def mark(self, sku, checked):
         self.selection_override = True
         if checked:
             self.selected.add(sku)
         else:
             self.selected.discard(sku)
-        self.change_page(0)
+        self.refresh_catalog_view()
 
     def select_page(self, items):
         self.selection_override = True
         self.selected.update(item.sku for item in items)
-        self.change_page(0)
+        self.refresh_catalog_view()
 
     def select_results(self, items):
         self.selection_override = True
         self.selected = {item.sku for item in items}
-        self.change_page(0)
+        self.refresh_catalog_view()
 
     def clear_selection(self, _):
         self.selection_override = True
         self.selected.clear()
-        self.change_page(0)
+        self.refresh_catalog_view()
 
     def refresh_products(self):
         self.products = self.store.products()
         self.selected.intersection_update(item.sku for item in self.products)
-        self.change_page(0)
+        self.refresh_catalog_view()
 
     def edit_product(self, item, *, duplicate=False):
         heading = 'Duplicar producto' if duplicate else 'Editar producto'
