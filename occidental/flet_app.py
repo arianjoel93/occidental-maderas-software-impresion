@@ -787,6 +787,8 @@ class LabelApp:
         ], max_height=700)
 
     def catalog(self):
+        self.content.spacing = 6
+        self.content_frame.padding = ft.Padding.only(left=12, top=4, right=12, bottom=6)
         self.fields = self.store.catalog_fields()
         self.hidden_columns = self.store.hidden_catalog_columns()
         self.occma_catalog = bool(self.products) and all(
@@ -905,9 +907,9 @@ class LabelApp:
         self.content.controls = [
             ft.Row([ft.Container(expand=True),
                     *([action('Importar Excel o CSV', self.import_catalog, ft.Icons.UPLOAD_FILE_OUTLINED,
-                              primary=True, height=COMPACT_HEIGHT)] if not self.products else []),
+                              primary=True, height=40)] if not self.products else []),
                     self.catalog_commands],
-                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                   height=40, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             self.catalog_context_row,
             ft.Container(
                 ft.Column([table], horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
@@ -950,8 +952,15 @@ class LabelApp:
 
     def resize_layout(self, event):
         compact = (self.page.width or 1200) < 1450 or (self.page.height or 800) < 800
-        self.content_frame.padding = ft.Padding.all(12 if compact else 22)
-        self.content.spacing = 10 if compact else 16
+        if self.active_tab == 'Catálogo':
+            self.content_frame.padding = ft.Padding.only(
+                left=12 if compact else 18, top=4 if compact else 8,
+                right=12 if compact else 18, bottom=6 if compact else 10,
+            )
+            self.content.spacing = 6 if compact else 10
+        else:
+            self.content_frame.padding = ft.Padding.all(12 if compact else 22)
+            self.content.spacing = 10 if compact else 16
         nav_height = 64 if compact else 78
         self.navigation_bar.height = nav_height
         self.navigation_overlay.height = nav_height
@@ -964,8 +973,8 @@ class LabelApp:
 
     def size_catalog_grid(self):
         rows_height = 43 * len(self.visible_products) if self.visible_products else 68
-        available = (self.page.height or 720) - 250
-        self.catalog_grid.height = min(42 + rows_height, max(200, available))
+        available = (self.page.height or 720) - 205
+        self.catalog_grid.height = min(42 + rows_height, max(230, available))
 
     def product_row(self, mark, sku, name, description, operation, *, extras=(), header=False, selected=False):
         cells = [grid_cell(mark, width=52, padding=4), grid_cell(sku, expand=2, visible=not self.occma_catalog),

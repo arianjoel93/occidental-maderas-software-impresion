@@ -54,7 +54,7 @@ class GuiSmokeTest(unittest.TestCase):
         catalog_source = inspect.getsource(LabelApp.catalog)
         self.assertIn('if self.products:', navigation_source)
         self.assertIn("content='Importar Excel o CSV'", navigation_source)
-        self.assertIn("primary=True, height=COMPACT_HEIGHT", catalog_source)
+        self.assertIn("primary=True, height=40", catalog_source)
         self.assertIn("self.search_box.bgcolor = '#00FFFFFF'", catalog_source)
         self.assertIn("'Buscar producto, SKU o descripción…', width=360", catalog_source)
         self.assertIn("self.search_box.border_radius = 22", catalog_source)
@@ -65,7 +65,7 @@ class GuiSmokeTest(unittest.TestCase):
         catalog_source = (inspect.getsource(LabelApp.catalog) + inspect.getsource(LabelApp.draw_products) +
                           inspect.getsource(LabelApp.size_catalog_grid))
         selection_source = inspect.getsource(LabelApp.toggle_page_selection)
-        self.assertIn('available = (self.page.height or 720) - 250', catalog_source)
+        self.assertIn('available = (self.page.height or 720) - 205', catalog_source)
         self.assertIn('self.pagination,', catalog_source)
         self.assertIn('self.refresh_catalog_view()', selection_source)
         self.assertNotIn('self.draw_navigation()', selection_source)
