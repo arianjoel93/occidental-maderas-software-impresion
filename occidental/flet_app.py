@@ -775,7 +775,7 @@ class LabelApp:
             body.append(message_strip('Este diseño solo usa datos automáticos; no hay campos manuales que capturar.', 'info'))
         self.dialog('Imprimir manual', ft.Container(form_column(body, spacing=12), width=740), [
             action('Cancelar', lambda _: self.close()),
-            action('Continuar a impresión', continue_to_print, ft.Icons.PRINT_OUTLINED, primary=True, width=190),
+            action('Imprimir', continue_to_print, ft.Icons.PRINT_OUTLINED, primary=True, width=150),
         ], max_height=700)
 
     def catalog(self):

@@ -63,6 +63,11 @@ class GuiSmokeTest(unittest.TestCase):
             ['name', 'color'],
         )
 
+    def test_manual_form_print_button_is_direct(self):
+        source = inspect.getsource(LabelApp.manual_print)
+        self.assertIn("action('Imprimir', continue_to_print", source)
+        self.assertNotIn('Continuar a impresión', source)
+
     def test_history_reprint_and_batch_preview_navigation(self):
         history_source = inspect.getsource(LabelApp.history)
         workspace_source = inspect.getsource(LabelApp.print_workspace)
