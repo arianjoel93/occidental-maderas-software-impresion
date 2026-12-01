@@ -13,7 +13,10 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn('Historial', inspect.getsource(LabelApp.navigate))
 
     def test_branding_replaces_old_menu_mark_and_update_button(self):
-        self.assertNotIn("title('OM'", inspect.getsource(LabelApp.draw_navigation))
+        navigation_source = inspect.getsource(LabelApp.draw_navigation)
+        self.assertNotIn("title('OM'", navigation_source)
+        self.assertIn("('Base de datos', ft.Icons.LAYERS_OUTLINED)", navigation_source)
+        self.assertIn("tabs = {'Base de datos': 'Catálogo'}", navigation_source)
         self.assertNotIn('Buscar actualizaciones', inspect.getsource(LabelApp.help_page))
 
     def test_print_workspace_keeps_label_preview_and_catalog_selection(self):
@@ -37,6 +40,21 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn('Borrar selección', source)
         self.assertIn('Página {self.catalog_page + 1} de {page_count}', source)
         self.assertIn('border_radius=12', source)
+
+    def test_catalog_import_action_and_search_controls_adapt_to_catalog_state(self):
+        navigation_source = inspect.getsource(LabelApp.draw_navigation)
+        catalog_source = inspect.getsource(LabelApp.catalog)
+        self.assertIn('if self.products:', navigation_source)
+        self.assertIn("content='Importar Excel o CSV'", navigation_source)
+        self.assertIn("primary=True, height=COMPACT_HEIGHT", catalog_source)
+        self.assertIn("self.search_box.bgcolor = '#00FFFFFF'", catalog_source)
+        self.assertIn("self.search_box.border_color = INK", catalog_source)
+        self.assertIn("field_filter.height", catalog_source)
+
+    def test_saving_settings_returns_to_print_workspace(self):
+        source = inspect.getsource(LabelApp.settings)
+        self.assertIn("heading='Configuración guardada'", source)
+        self.assertIn("self.navigate('Impresión')", source)
 
     def test_client_background_is_embedded_as_base64(self):
         self.assertGreater(len(WOODLAND_BACKGROUND_BASE64), 500)

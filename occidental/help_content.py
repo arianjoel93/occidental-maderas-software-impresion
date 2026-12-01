@@ -9,7 +9,7 @@ MANUAL_FILE = 'Manual_Usuario_Occidental_Maderas.pdf'
 
 GUIDE = (
     ('Vista inicial', (
-        'La pantalla Impresión muestra una etiqueta de ejemplo cuando todavía no hay una selección. La tabla de Datos para impresión queda vacía hasta elegir productos desde Catálogo o conservar una selección anterior.',
+        'La pantalla Impresión muestra una etiqueta de ejemplo cuando todavía no hay una selección. La tabla de Datos para impresión queda vacía hasta elegir productos desde Base de datos o conservar una selección anterior.',
     )),
     ('Revisar la impresión', (
         'La pantalla Impresión muestra la etiqueta renderizada por Labelary y, a la derecha, los registros seleccionados que se enviarán a imprimir.',
@@ -22,7 +22,7 @@ GUIDE = (
         'Comprueba el siguiente folio. Si lo reduces puedes repetir números ya impresos. Guarda la configuración.',
     )),
     ('Importar y consultar productos', (
-        'En Catálogo abre ⋯ y elige Importar Excel o CSV. Para madera, el archivo usa Clase, Espesor, Ancho, Largo y Piezas.',
+        'En Base de datos abre ⋯ y elige Importar Excel o CSV cuando ya existan productos; si el catálogo está vacío, usa el botón verde principal. Para madera, el archivo usa Clase, Espesor, Ancho, Largo y Piezas.',
         'Revisa las altas, cambios y retiros. Agregar y actualizar conserva los demás productos. Reemplazar catálogo conserva únicamente los del archivo.',
         'Busca por clase o medida y usa Filtros para limitar el campo de búsqueda. Usa el lápiz de la fila para corregir un producto.',
         'Seleccionar todo el catálogo marca productos de todas las páginas. Cuando todo está marcado, el botón cambia a Borrar selección.',

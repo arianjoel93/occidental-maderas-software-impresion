@@ -410,21 +410,22 @@ class LabelApp:
     def draw_navigation(self):
         areas = (
             ('Impresión', ft.Icons.PRINT_OUTLINED),
-            ('Catálogo', ft.Icons.LAYERS_OUTLINED),
+            ('Base de datos', ft.Icons.LAYERS_OUTLINED),
             ('Diseños', ft.Icons.LOCAL_OFFER_OUTLINED),
             ('Historial', ft.Icons.HISTORY),
             ('Configuración', ft.Icons.SETTINGS_OUTLINED),
             ('Ayuda', ft.Icons.HELP_OUTLINE),
         )
+        tabs = {'Base de datos': 'Catálogo'}
         self.menu.controls = [
             ft.TextButton(content=area, icon=icon, height=48,
                           style=ft.ButtonStyle(
-                              color=PAPER if area == self.active_tab else INK,
-                              bgcolor=FOREST if area == self.active_tab else None,
+                              color=PAPER if tabs.get(area, area) == self.active_tab else INK,
+                              bgcolor=FOREST if tabs.get(area, area) == self.active_tab else None,
                               overlay_color='#0B4A3520',
                               shape=ft.RoundedRectangleBorder(radius=9),
                           ),
-                          on_click=lambda _, area=area: self.navigate(area))
+                          on_click=lambda _, area=area: self.navigate(tabs.get(area, area)))
             for area, icon in areas
         ] + [
             ft.Container(expand=True),
@@ -447,23 +448,30 @@ class LabelApp:
             return ft.VerticalDivider(width=15, thickness=1, color=LINE)
 
         if self.active_tab == 'Catálogo':
-            self.toolbar.controls = [
-                ft.PopupMenuButton(icon=ft.Icons.MORE_HORIZ, tooltip='Más acciones del catálogo', items=[
-                    ft.PopupMenuItem(content='Actualizar', icon=ft.Icons.REFRESH,
-                                     on_click=lambda _: self.refresh_products()),
-                    ft.PopupMenuItem(content='Editar', icon=ft.Icons.EDIT_OUTLINED,
-                                     disabled=single is None, on_click=lambda _: self.edit_product(single)),
-                    ft.PopupMenuItem(content='Duplicar', icon=ft.Icons.CONTENT_COPY_OUTLINED,
-                                     disabled=single is None, on_click=lambda _: self.edit_product(single, duplicate=True)),
+            catalog_actions = [
+                ft.PopupMenuItem(content='Actualizar', icon=ft.Icons.REFRESH,
+                                 on_click=lambda _: self.refresh_products()),
+                ft.PopupMenuItem(content='Editar', icon=ft.Icons.EDIT_OUTLINED,
+                                 disabled=single is None, on_click=lambda _: self.edit_product(single)),
+                ft.PopupMenuItem(content='Duplicar', icon=ft.Icons.CONTENT_COPY_OUTLINED,
+                                 disabled=single is None, on_click=lambda _: self.edit_product(single, duplicate=True)),
+            ]
+            if self.products:
+                catalog_actions.append(
                     ft.PopupMenuItem(content='Importar Excel o CSV', icon=ft.Icons.UPLOAD_FILE_OUTLINED,
-                                     on_click=self.import_catalog),
-                    ft.PopupMenuItem(content='Descargar plantilla', icon=ft.Icons.DOWNLOAD_OUTLINED,
-                                     on_click=self.download_example),
-                    ft.PopupMenuItem(content='Buscar productos', icon=ft.Icons.SEARCH,
-                                     on_click=lambda _: self.open_catalog_search()),
-                    ft.PopupMenuItem(content='Seleccionar resultados', on_click=lambda _: self.select_results(self.filtered)),
-                    ft.PopupMenuItem(content='Limpiar selección', on_click=self.clear_selection),
-                ]),
+                                     on_click=self.import_catalog)
+                )
+            catalog_actions.extend([
+                ft.PopupMenuItem(content='Descargar plantilla', icon=ft.Icons.DOWNLOAD_OUTLINED,
+                                 on_click=self.download_example),
+                ft.PopupMenuItem(content='Buscar productos', icon=ft.Icons.SEARCH,
+                                 on_click=lambda _: self.open_catalog_search()),
+                ft.PopupMenuItem(content='Seleccionar resultados', on_click=lambda _: self.select_results(self.filtered)),
+                ft.PopupMenuItem(content='Limpiar selección', on_click=self.clear_selection),
+            ])
+            self.toolbar.controls = [
+                ft.PopupMenuButton(icon=ft.Icons.MORE_HORIZ, tooltip='Más acciones de la base de datos',
+                                   items=catalog_actions),
             ]
         elif self.active_tab == 'Diseños':
             self.toolbar.controls = [
@@ -802,11 +810,20 @@ class LabelApp:
             prefix_icon=ft.Icons.SEARCH, **compact_field_style(),
             on_change=self.filter_catalog,
         )
+        self.search_box.height = COMPACT_HEIGHT
+        self.search_box.bgcolor = '#00FFFFFF'
+        self.search_box.fill_color = '#00FFFFFF'
+        self.search_box.border_color = INK
+        self.search_box.focused_border_color = INK
+        self.search_box.border_width = 1.4
+        self.search_box.focused_border_width = 1.4
+        self.search_box.border_radius = 8
         field_filter = compact_select(value=self.search_field, options=[
             ft.DropdownOption(key='', text='Todos'),
             *[ft.DropdownOption(key=field, text=label) for field, label in search_fields.items()],
         ])
         field_filter.width = 160
+        field_filter.height = COMPACT_HEIGHT
         field_filter.leading_icon = ft.Icons.FILTER_LIST_OUTLINED
         field_filter.bgcolor = '#00FFFFFF'
         field_filter.fill_color = '#00FFFFFF'
@@ -845,7 +862,8 @@ class LabelApp:
             table = self.catalog_grid
         self.content.controls = [
             ft.Row([ft.Container(title('Catálogo de productos', 30), expand=True),
-                    action('Importar Excel o CSV', self.import_catalog, ft.Icons.UPLOAD_FILE_OUTLINED),
+                    *([action('Importar Excel o CSV', self.import_catalog, ft.Icons.UPLOAD_FILE_OUTLINED,
+                              primary=True, height=COMPACT_HEIGHT)] if not self.products else []),
                     self.catalog_commands],
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ft.Row([self.search_box, ft.Text('Buscar en:', weight=ft.FontWeight.W_600),
@@ -1499,6 +1517,7 @@ class LabelApp:
                 self.store.save_settings(printers.value or '', template.value or '', int(value))
                 self.notice('Se actualizaron la impresora, el diseño y el siguiente folio.',
                             heading='Configuración guardada')
+                self.navigate('Impresión')
             except (ValueError, sqlite3.Error) as exc:
                 self.notice(str(exc), kind='error', heading='Configuración sin guardar')
 

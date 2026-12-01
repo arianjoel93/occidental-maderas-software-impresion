@@ -16,13 +16,13 @@ python -m venv .venv
 
 La pantalla **Impresión** muestra una etiqueta de ejemplo cuando no hay selección. La tabla **Datos para impresión** queda vacía hasta seleccionar productos desde el catálogo o conservar una selección anterior.
 
-La vista inicial **Impresión** muestra la etiqueta renderizada por Labelary junto con la tabla de datos que se enviará a la impresora. El menú superior permite abrir **Impresión**, **Catálogo**, **Diseños** y **Configuración**. Pasa el cursor por un icono para ver su nombre.
+La vista inicial **Impresión** muestra la etiqueta renderizada por Labelary junto con la tabla de datos que se enviará a la impresora. El menú superior permite abrir **Impresión**, **Base de datos**, **Diseños** y **Configuración**. Pasa el cursor por un icono para ver su nombre.
 
 En **Impresión**, usa el menú ⋯ para **Seleccionar desde el catálogo**, **Imprimir manual** o **Historial de impresión**. El botón **Imprimir** prepara el lote. Si hay varios productos seleccionados, las flechas de la vista previa permiten revisar una etiqueta a la vez. El folio y la fecha de entrada se generan automáticamente; la captura manual no los solicita. La ventana manual se adapta al diseño configurado y muestra únicamente las variables que necesita esa etiqueta.
 
 En las filas del catálogo, los iconos de lápiz y papelera permiten editar y eliminar. Para imprimir uno o más productos, marca sus casillas y pulsa **Imprimir lote**. Para borrar un lote, marca los productos, elige **Eliminar** y confirma la operación.
 
-Usa **Buscar en** y **Filtros** para limitar la búsqueda a una columna. **Seleccionar resultados** reemplaza la selección con todos los productos que coinciden, incluso en otras páginas. **Seleccionar todo el catálogo** incluye todas las páginas y cambia a **Borrar selección** cuando ya está todo marcado. **Columnas** guarda qué campos se ven en la tabla.
+Usa **Buscar en** y **Filtros** para limitar la búsqueda a una columna. El buscador, Filtros y Columnas comparten la misma altura y el estilo transparente con borde oscuro. Si todavía no hay productos, **Importar Excel o CSV** aparece como acción principal en verde; después de cargar productos queda dentro del menú ⋯. **Seleccionar resultados** reemplaza la selección con todos los productos que coinciden, incluso en otras páginas. **Seleccionar todo el catálogo** incluye todas las páginas y cambia a **Borrar selección** cuando ya está todo marcado. **Columnas** guarda qué campos se ven en la tabla.
 
 1. En **Catálogo**, usa **Descargar plantilla** para guardar un Excel de ejemplo. Se usa la hoja activa con las columnas `SKU` o `Código`, `Nombre` y `Descripción` opcional.
 2. Importa el Excel o CSV. **Agregar y actualizar** conserva los productos anteriores. **Reemplazar catálogo** conserva únicamente los SKU del archivo. La vista previa muestra los SKU nuevos, los valores que cambian y los que se retirarán según el modo elegido.
