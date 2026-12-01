@@ -844,7 +844,7 @@ class LabelApp:
         self.catalog_commands = ft.Row(tight=True)
         self.selection_count = ft.Text('', size=13, color=ACCENT, weight=ft.FontWeight.W_600)
         self.batch_print = action('Imprimir lote', self.print_selected, ft.Icons.PRINT_OUTLINED, primary=True)
-        self.batch_delete = action('Borrar seleccionados', self.confirm_delete_selected, ft.Icons.DELETE_OUTLINE)
+        self.batch_delete = action('Eliminar', self.confirm_delete_selected, ft.Icons.DELETE_OUTLINE)
         self.select_all = ft.TextButton(
             content='Seleccionar todo el catálogo', icon=ft.Icons.ARROW_FORWARD,
             on_click=self.toggle_all_catalog, height=34,
@@ -870,6 +870,23 @@ class LabelApp:
             bgcolor='#F4FCFC', border=ft.Border.all(1, '#1495A7'), border_radius=5,
             padding=ft.Padding(left=7, right=2, top=2, bottom=2),
         )
+        self.catalog_search_row = ft.Row([
+            self.search_box, ft.Text('Buscar en:', weight=ft.FontWeight.W_600),
+            field_filter,
+            action('Columnas', self.choose_columns, ft.Icons.VIEW_COLUMN_OUTLINED,
+                   height=COMPACT_HEIGHT),
+        ], spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        self.selection_actions_row = ft.Container(
+            ft.Row([
+                self.selection_bar,
+                ft.Row([self.batch_delete, self.batch_print],
+                       spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ], spacing=12, alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+               vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            bgcolor=SOFT, border=ft.Border.all(1, LINE), border_radius=12,
+            padding=ft.Padding.symmetric(horizontal=12, vertical=7),
+        )
+        self.catalog_context_row = ft.Container(self.catalog_search_row)
         self.pagination = ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
         self.page_checkbox = checkbox(tooltip='Seleccionar página', on_change=self.toggle_page_selection)
         header = self.product_row(self.page_checkbox, title('SKU', 13), title('Producto', 13),
@@ -884,26 +901,12 @@ class LabelApp:
             self.wide_table = None
             table = self.catalog_grid
         self.content.controls = [
-            ft.Row([ft.Container(title('Catálogo de productos', 30), expand=True),
+            ft.Row([ft.Container(expand=True),
                     *([action('Importar Excel o CSV', self.import_catalog, ft.Icons.UPLOAD_FILE_OUTLINED,
                               primary=True, height=COMPACT_HEIGHT)] if not self.products else []),
                     self.catalog_commands],
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Row([self.search_box, ft.Text('Buscar en:', weight=ft.FontWeight.W_600),
-                    field_filter,
-                    action('Columnas', self.choose_columns, ft.Icons.VIEW_COLUMN_OUTLINED,
-                           height=COMPACT_HEIGHT)],
-                   spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Container(
-                ft.Row([
-                    self.selection_bar,
-                    ft.Row([self.batch_delete, self.batch_print],
-                           spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                ], spacing=12, alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=SOFT, border=ft.Border.all(1, LINE), border_radius=12,
-                padding=ft.Padding.symmetric(horizontal=12, vertical=7),
-            ),
+            self.catalog_context_row,
             ft.Container(
                 ft.Column([table], horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                           scroll=ft.ScrollMode.AUTO),
@@ -1033,6 +1036,8 @@ class LabelApp:
         count = len(self.selected)
         self.selection_count.value = '1 seleccionado' if count == 1 else f'{count} seleccionados'
         self.batch_print.disabled = self.batch_delete.disabled = not count
+        self.batch_print.visible = self.batch_delete.visible = bool(count)
+        self.catalog_context_row.content = self.selection_actions_row if count else self.catalog_search_row
         all_selected = bool(self.products) and count == len(self.products)
         total_label = f'{len(self.products)}+'
         self.select_all.content = (f'Todos {total_label} seleccionados'
@@ -1040,22 +1045,33 @@ class LabelApp:
         self.select_all.icon = None if all_selected else ft.Icons.ARROW_FORWARD
         self.select_all.tooltip = 'Borrar selección' if all_selected else 'Seleccionar todo el catálogo'
         self.clear_selection_button.visible = bool(count)
+        def pager_button(icon, tooltip, step, disabled):
+            return ft.IconButton(
+                icon=icon, icon_color=INK, disabled_color='#9AA0A6',
+                tooltip=tooltip, disabled=disabled, width=34, height=34,
+                padding=0, on_click=lambda _, step=step: self.change_page(step),
+                style=ft.ButtonStyle(
+                    color=INK, bgcolor=PAPER, overlay_color='#18344F18',
+                    shape=ft.CircleBorder(),
+                ),
+            )
+
         self.pagination.controls = [
             ft.Row([
                 ft.Icon(ft.Icons.INVENTORY_2_OUTLINED, color=ACCENT, size=19),
                 ft.Text(summary, color=MUTED, size=13),
             ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ft.Container(ft.Row([
-                action('', lambda _: self.change_page(-1), ft.Icons.CHEVRON_LEFT,
-                       disabled=self.catalog_page == 0, height=34, width=38),
+                pager_button(ft.Icons.CHEVRON_LEFT, 'Página anterior', -1,
+                             self.catalog_page == 0),
                 ft.Container(
                     ft.Text(f'Página {self.catalog_page + 1} de {page_count}',
                             color=INK, size=13, weight=ft.FontWeight.W_600),
                     bgcolor=PAPER, border=ft.Border.all(1, LINE), border_radius=7,
                     padding=ft.Padding.symmetric(horizontal=12, vertical=7),
                 ),
-                action('', lambda _: self.change_page(1), ft.Icons.CHEVRON_RIGHT,
-                       disabled=self.catalog_page == last_page, height=34, width=38),
+                pager_button(ft.Icons.CHEVRON_RIGHT, 'Página siguiente', 1,
+                             self.catalog_page == last_page),
             ], spacing=5, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 bgcolor=SOFT, border=ft.Border.all(1, LINE), border_radius=10, padding=4),
         ]

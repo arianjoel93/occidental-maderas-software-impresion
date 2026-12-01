@@ -41,8 +41,13 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn('self.selection_bar = ft.Container', source)
         self.assertIn("self.select_all.content = (f'Todos {total_label} seleccionados'", source)
         self.assertIn('self.clear_selection_button.visible = bool(count)', source)
+        self.assertIn('self.catalog_context_row.content = self.selection_actions_row if count else self.catalog_search_row', source)
+        self.assertIn("action('Eliminar'", source)
+        self.assertIn('self.batch_print.visible = self.batch_delete.visible = bool(count)', source)
+        self.assertIn('shape=ft.CircleBorder()', source)
         self.assertIn('Página {self.catalog_page + 1} de {page_count}', source)
         self.assertIn('border_radius=12', source)
+        self.assertNotIn("title('Catálogo de productos'", source)
 
     def test_catalog_import_action_and_search_controls_adapt_to_catalog_state(self):
         navigation_source = inspect.getsource(LabelApp.draw_navigation)
