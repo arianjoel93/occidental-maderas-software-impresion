@@ -842,11 +842,34 @@ class LabelApp:
         field_filter.on_select = change_filter
         self.catalog_rows = ft.Column(expand=True, spacing=0, scroll=ft.ScrollMode.AUTO)
         self.catalog_commands = ft.Row(tight=True)
-        self.selection_count = title('', 14)
+        self.selection_count = ft.Text('', size=13, color=ACCENT, weight=ft.FontWeight.W_600)
         self.batch_print = action('Imprimir lote', self.print_selected, ft.Icons.PRINT_OUTLINED, primary=True)
         self.batch_delete = action('Borrar seleccionados', self.confirm_delete_selected, ft.Icons.DELETE_OUTLINE)
-        self.select_all = action('Seleccionar todo el catálogo', self.toggle_all_catalog,
-                                 ft.Icons.SELECT_ALL_OUTLINED, height=COMPACT_HEIGHT)
+        self.select_all = ft.TextButton(
+            content='Seleccionar todo el catálogo', icon=ft.Icons.ARROW_FORWARD,
+            on_click=self.toggle_all_catalog, height=34,
+            style=ft.ButtonStyle(
+                color=ACCENT,
+                bgcolor={ft.ControlState.DEFAULT: '#DDF3F5', ft.ControlState.HOVERED: '#CBECEF'},
+                shape=ft.RoundedRectangleBorder(radius=4),
+                padding=ft.Padding.symmetric(horizontal=9, vertical=0),
+            ),
+        )
+        self.clear_selection_button = ft.IconButton(
+            icon=ft.Icons.CLOSE, icon_color=ACCENT, icon_size=18,
+            tooltip='Borrar selección', on_click=self.clear_selection,
+            width=30, height=30,
+            style=ft.ButtonStyle(
+                shape=ft.RoundedRectangleBorder(radius=4),
+                overlay_color='#18344F18',
+            ),
+        )
+        self.selection_bar = ft.Container(
+            ft.Row([self.selection_count, self.select_all, self.clear_selection_button],
+                   spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            bgcolor='#F4FCFC', border=ft.Border.all(1, '#1495A7'), border_radius=5,
+            padding=ft.Padding(left=7, right=2, top=2, bottom=2),
+        )
         self.pagination = ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
         self.page_checkbox = checkbox(tooltip='Seleccionar página', on_change=self.toggle_page_selection)
         header = self.product_row(self.page_checkbox, title('SKU', 13), title('Producto', 13),
@@ -873,8 +896,8 @@ class LabelApp:
                    spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ft.Container(
                 ft.Row([
-                    self.selection_count,
-                    ft.Row([self.select_all, self.batch_delete, self.batch_print],
+                    self.selection_bar,
+                    ft.Row([self.batch_delete, self.batch_print],
                            spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 ], spacing=12, alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -1008,12 +1031,15 @@ class LabelApp:
         summary = (f'{start + 1}–{start + len(visible)} de {len(shown)}'
                    if visible else '0 productos')
         count = len(self.selected)
-        self.selection_count.value = '1 producto seleccionado' if count == 1 else f'{count} productos seleccionados'
+        self.selection_count.value = '1 seleccionado' if count == 1 else f'{count} seleccionados'
         self.batch_print.disabled = self.batch_delete.disabled = not count
         all_selected = bool(self.products) and count == len(self.products)
-        self.select_all.content = 'Borrar selección' if all_selected else 'Seleccionar todo el catálogo'
-        self.select_all.icon = ft.Icons.CLEAR_ALL_OUTLINED if all_selected else ft.Icons.SELECT_ALL_OUTLINED
+        total_label = f'{len(self.products)}+'
+        self.select_all.content = (f'Todos {total_label} seleccionados'
+                                   if all_selected else f'Seleccionar todos {total_label}')
+        self.select_all.icon = None if all_selected else ft.Icons.ARROW_FORWARD
         self.select_all.tooltip = 'Borrar selección' if all_selected else 'Seleccionar todo el catálogo'
+        self.clear_selection_button.visible = bool(count)
         self.pagination.controls = [
             ft.Row([
                 ft.Icon(ft.Icons.INVENTORY_2_OUTLINED, color=ACCENT, size=19),

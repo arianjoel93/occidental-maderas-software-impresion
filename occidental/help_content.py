@@ -25,7 +25,7 @@ GUIDE = (
         'En Base de datos abre ⋯ y elige Importar Excel o CSV cuando ya existan productos; si el catálogo está vacío, usa el botón verde principal. Para madera, el archivo usa Clase, Espesor, Ancho, Largo y Piezas.',
         'Revisa las altas, cambios y retiros. Agregar y actualizar conserva los demás productos. Reemplazar catálogo conserva únicamente los del archivo.',
         'Busca por clase o medida y usa Filtros para limitar el campo de búsqueda. Usa el lápiz de la fila para corregir un producto.',
-        'Seleccionar todo el catálogo marca productos de todas las páginas. Cuando todo está marcado, el botón cambia a Borrar selección.',
+        'La selección global aparece en una barra compacta con el conteo, una acción para marcar todo el catálogo y una X para borrar la selección. Cuando todo está marcado, muestra el total global y conserva la X.',
     )),
     ('Preparar e imprimir', (
         'Desde Impresión pulsa Imprimir para abrir la preparación del lote. En Aplicar al lote puedes asignar un pedimento y una cantidad de copias a todas las filas.',

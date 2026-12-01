@@ -38,6 +38,9 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn('Seleccionar todo el catálogo', source)
         self.assertIn('toggle_all_catalog', source)
         self.assertIn('Borrar selección', source)
+        self.assertIn('self.selection_bar = ft.Container', source)
+        self.assertIn("self.select_all.content = (f'Todos {total_label} seleccionados'", source)
+        self.assertIn('self.clear_selection_button.visible = bool(count)', source)
         self.assertIn('Página {self.catalog_page + 1} de {page_count}', source)
         self.assertIn('border_radius=12', source)
 
