@@ -873,7 +873,7 @@ class LabelApp:
         self.selection_bar = ft.Container(
             ft.Row([self.selection_count, self.select_all, self.clear_selection_button],
                    spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor=PAPER, border=ft.Border.all(1.4, '#7D858D'), border_radius=22,
+            bgcolor='#00FFFFFF', border_radius=0,
             height=50, padding=ft.Padding(left=7, right=2, top=4, bottom=4),
         )
         catalog_actions = ft.Row([
@@ -891,18 +891,19 @@ class LabelApp:
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
         ], height=50, fit=StackFit.EXPAND,
         )
-        self.selection_actions_row = ft.Container(
+        self.selection_actions_row = ft.Stack([
             ft.Row([
                 self.selection_bar,
-                ft.Container(expand=True),
                 ft.Row([self.batch_delete, self.batch_print],
                        spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                self.catalog_commands,
-            ], spacing=12, alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            ], expand=True, spacing=8, alignment=ft.MainAxisAlignment.CENTER,
                vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            height=50, padding=0,
+            ft.Row([ft.Container(expand=True), self.catalog_commands], expand=True,
+                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        ], height=50, fit=StackFit.EXPAND,
         )
-        self.catalog_context_row = ft.Container(self.catalog_search_surface, padding=0)
+        self.catalog_context_row = ft.Container(self.catalog_search_surface, padding=0,
+                                                bgcolor='#00FFFFFF')
         self.pagination = ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
         self.page_checkbox = checkbox(tooltip='Seleccionar página', on_change=self.toggle_page_selection)
         header = self.product_row(self.page_checkbox, title('SKU', 13), title('Producto', 13),
