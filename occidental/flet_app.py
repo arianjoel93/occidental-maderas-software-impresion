@@ -873,20 +873,23 @@ class LabelApp:
         self.selection_bar = ft.Container(
             ft.Row([self.selection_count, self.select_all, self.clear_selection_button],
                    spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor='#00FFFFFF', border_radius=0, height=34,
-            padding=ft.Padding(left=3, right=2, top=0, bottom=0),
-        )
-        self.catalog_search_surface = ft.Container(
-            ft.Row([
-                self.search_box, self.filter_button, self.columns_button,
-                ft.Container(expand=True),
-                *([action('Importar Excel o CSV', self.import_catalog,
-                          ft.Icons.UPLOAD_FILE_OUTLINED, primary=True, height=40)]
-                  if not self.products else []),
-                self.catalog_commands,
-            ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             bgcolor=PAPER, border=ft.Border.all(1.4, '#7D858D'), border_radius=22,
-            height=50, padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+            height=50, padding=ft.Padding(left=7, right=2, top=4, bottom=4),
+        )
+        catalog_actions = ft.Row([
+            *([action('Importar Excel o CSV', self.import_catalog,
+                      ft.Icons.UPLOAD_FILE_OUTLINED, primary=True, height=40)]
+              if not self.products else []),
+            self.catalog_commands,
+        ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        self.catalog_search_surface = ft.Stack([
+            ft.Row([self.search_box, self.filter_button, self.columns_button],
+                   expand=True,
+                   alignment=ft.MainAxisAlignment.CENTER,
+                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ft.Row([ft.Container(expand=True), catalog_actions], expand=True,
+                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        ], height=50, fit=StackFit.EXPAND,
         )
         self.selection_actions_row = ft.Container(
             ft.Row([
@@ -897,8 +900,7 @@ class LabelApp:
                 self.catalog_commands,
             ], spacing=12, alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor=PAPER, border=ft.Border.all(1.4, '#7D858D'), border_radius=22,
-            height=50, padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+            height=50, padding=0,
         )
         self.catalog_context_row = ft.Container(self.catalog_search_surface, padding=0)
         self.pagination = ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN)

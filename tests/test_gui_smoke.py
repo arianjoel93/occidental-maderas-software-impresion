@@ -62,7 +62,8 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn('self.columns_button = ft.IconButton', catalog_source)
         self.assertIn('self.catalog_commands,', catalog_source)
         self.assertIn("border=ft.Border.all(1.4, '#7D858D'), border_radius=22", catalog_source)
-        self.assertIn("bgcolor='#00FFFFFF', border_radius=0", catalog_source)
+        self.assertIn('self.catalog_search_surface = ft.Stack', catalog_source)
+        self.assertIn('self.selection_actions_row = ft.Container', catalog_source)
 
     def test_catalog_layout_keeps_table_tall_and_selection_reactive(self):
         catalog_source = (inspect.getsource(LabelApp.catalog) + inspect.getsource(LabelApp.draw_products) +
