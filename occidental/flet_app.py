@@ -873,8 +873,8 @@ class LabelApp:
         self.selection_bar = ft.Container(
             ft.Row([self.selection_count, self.select_all, self.clear_selection_button],
                    spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor='#F4FCFC', border=ft.Border.all(1, '#1495A7'), border_radius=5,
-            padding=ft.Padding(left=7, right=2, top=2, bottom=2),
+            bgcolor='#00FFFFFF', border_radius=0, height=34,
+            padding=ft.Padding(left=3, right=2, top=0, bottom=0),
         )
         self.catalog_search_surface = ft.Container(
             ft.Row([
@@ -885,8 +885,8 @@ class LabelApp:
                   if not self.products else []),
                 self.catalog_commands,
             ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor=PAPER, border=ft.Border.all(1, LINE), border_radius=12,
-            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+            bgcolor=PAPER, border=ft.Border.all(1.4, '#7D858D'), border_radius=22,
+            height=50, padding=ft.Padding.symmetric(horizontal=8, vertical=4),
         )
         self.selection_actions_row = ft.Container(
             ft.Row([
@@ -897,8 +897,8 @@ class LabelApp:
                 self.catalog_commands,
             ], spacing=12, alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor=PAPER, border=ft.Border.all(1, LINE), border_radius=12,
-            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+            bgcolor=PAPER, border=ft.Border.all(1.4, '#7D858D'), border_radius=22,
+            height=50, padding=ft.Padding.symmetric(horizontal=8, vertical=4),
         )
         self.catalog_context_row = ft.Container(self.catalog_search_surface, padding=0)
         self.pagination = ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
