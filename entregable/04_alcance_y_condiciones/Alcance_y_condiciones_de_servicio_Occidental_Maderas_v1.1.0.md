@@ -3,8 +3,8 @@
 ## 1. Identificación
 
 **Proyecto:** Control de impresión de etiquetas para Occidental Maderas  
-**Cliente:** Corporación Tectronic, para operación de Occidental Maderas  
-**Proveedor:** Nodavexa  
+**Cliente:** Occidental Maderas  
+**Proveedor:** Corporación Tectronic  
 **Versión entregada:** 1.1.0  
 **Fecha:** 4 de diciembre de 2026
 
