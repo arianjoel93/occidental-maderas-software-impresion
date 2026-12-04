@@ -65,6 +65,8 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn('self.selection_actions_row = ft.Stack', catalog_source)
         self.assertIn("bgcolor='#00FFFFFF', border_radius=0", catalog_source)
         self.assertIn("self.catalog_context_row = ft.Container(self.catalog_search_surface, padding=0,", catalog_source)
+        self.assertIn("ft.Row([catalog_actions], right=0, top=0, bottom=0,", catalog_source)
+        self.assertIn("ft.Row([self.catalog_commands], right=0, top=0, bottom=0,", catalog_source)
 
     def test_catalog_layout_keeps_table_tall_and_selection_reactive(self):
         catalog_source = (inspect.getsource(LabelApp.catalog) + inspect.getsource(LabelApp.draw_products) +

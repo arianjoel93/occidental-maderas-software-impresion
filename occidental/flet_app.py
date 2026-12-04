@@ -887,7 +887,8 @@ class LabelApp:
                    expand=True,
                    alignment=ft.MainAxisAlignment.CENTER,
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Row([ft.Container(expand=True), catalog_actions], expand=True,
+            ft.Row([catalog_actions], right=0, top=0, bottom=0,
+                   alignment=ft.MainAxisAlignment.END,
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
         ], height=50, fit=StackFit.EXPAND,
         )
@@ -898,7 +899,8 @@ class LabelApp:
                        spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ], expand=True, spacing=8, alignment=ft.MainAxisAlignment.CENTER,
                vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Row([ft.Container(expand=True), self.catalog_commands], expand=True,
+            ft.Row([self.catalog_commands], right=0, top=0, bottom=0,
+                   alignment=ft.MainAxisAlignment.END,
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
         ], height=50, fit=StackFit.EXPAND,
         )
