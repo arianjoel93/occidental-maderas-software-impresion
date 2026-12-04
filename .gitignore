@@ -18,4 +18,6 @@ dist-desktop/
 *.csv
 SHA256SUMS.txt
 design/
+entregable/01_instalador/*.exe
+tmp/
 
