@@ -9,7 +9,7 @@ Incluye:
 - `01_instalador/`: instalador de Windows de la aplicación.
 - `02_manual_usuario/`: manual para operación diaria.
 - `03_manual_tecnico/`: manual de programación, arquitectura, datos, mantenimiento y recomendaciones.
-- `04_alcance_y_condiciones/`: documento para revisar y firmar sobre el alcance entregado y el tratamiento de nuevas funcionalidades.
+- `04_alcance_y_condiciones/`: alcance y condiciones del servicio, más el acta independiente de entrega y aceptación para revisión y firma del Cliente y el Proveedor.
 - `05_referencia/`: README y bases técnicas del proyecto.
 
 ## Instalación

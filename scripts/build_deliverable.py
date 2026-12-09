@@ -3,6 +3,8 @@ from __future__ import annotations
 import html
 import re
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -236,6 +238,11 @@ def main():
         if error.name != "docx":
             raise
         print("DOCX no regenerado: falta python-docx; los PDF sí fueron actualizados.")
+
+    acceptance_script = ROOT / "scripts" / "build_acceptance_act.py"
+    result = subprocess.run([sys.executable, str(acceptance_script)], cwd=ROOT)
+    if result.returncode:
+        raise SystemExit(result.returncode)
 
     installer_candidates = [
         ROOT / "dist-installer" / "Control_Impresion_Occidental_de_Maderas_Derivados_Setup.exe",
