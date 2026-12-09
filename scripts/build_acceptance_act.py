@@ -31,7 +31,7 @@ PDF_OUTPUT = OUTPUT_DIR / "Acta_de_entrega_y_aceptacion_Occidental_de_Maderas_De
 CLIENT = "Occidental de Maderas & Derivados"
 PROVIDER = "Corporación Tectronic"
 VERSION = "1.1.0"
-DATE = "9 de diciembre de 2026"
+DATE = "11 de diciembre de 2026"
 
 GREEN = "063D2E"
 GRAY = "E7E7E7"
