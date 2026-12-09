@@ -25,11 +25,11 @@ Los diseños admiten `{{sku}}`, `{{nombre}}`, `{{descripcion}}` y `{{folio}}`. E
 
 En **Configuración → Siguiente folio** se puede ajustar el número hacia arriba o hacia abajo. El próximo lote comienza en el valor guardado. Si se elige un folio que ya se imprimió, se puede repetir ese número.
 
-### Etiqueta de Occidental Maderas
+### Etiqueta de Occidental de Maderas & Derivados
 
 El catálogo del cliente se reconoce por los encabezados Clase, Espesor, Ancho, Largo y Piezas. Sin un SKU de origen, se genera uno a partir de la clase y las tres medidas, para que una reimportación actualice las piezas de la misma combinación. El pedimento se captura en **Preparar impresión**. **Aplicar pedimento** llena las filas del lote y después se puede editar cada fila. Todas las copias de un producto usan el valor de su fila. La app ignora la columna de pedimento al importar y cada trabajo comienza con los campos de pedimento vacíos.
 
-El primer catálogo compatible instala el diseño **Occidental Maderas · Etiqueta con QR**. El tamaño original es 831 × 609 puntos. La fecha de entrada se toma del reloj local al generar el lote y se imprime con formato `DD/MM/AAAA`. El folio avanza en cada etiqueta.
+El primer catálogo compatible instala el diseño **Occidental de Maderas & Derivados · Etiqueta con QR**. El tamaño original es 831 × 609 puntos. La fecha de entrada se toma del reloj local al generar el lote y se imprime con formato `DD/MM/AAAA`. El folio avanza en cada etiqueta.
 
 El QR contiene cinco valores separados por cuatro tabulaciones ASCII, en este orden: Producto (medidas), Fecha de entrada (`DD/MM/AAAA`), Descripción (clase), No. Pedimento y Piezas (cantidad). Si falta el pedimento, el QR conserva las dos tabulaciones consecutivas que corresponden a ese campo vacío. El QR termina en Piezas. Para capturar desde un lector en modo teclado, sitúa el cursor en Producto, ajusta el lector para que emita el carácter de tabulación como la tecla Tab y desactiva su sufijo automático si agrega Enter o Tab. El orden de foco del formulario y su formato de fecha deben coincidir con el contenido del QR.
 

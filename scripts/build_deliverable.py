@@ -105,7 +105,7 @@ def pdf_styles():
 
 def render_pdf(source: Path, output: Path, title: str):
     styles = pdf_styles()
-    story = [Spacer(1, 0.1 * inch), Paragraph(inline_markup(title), styles["DocTitle"]), Paragraph("Occidental Maderas · versión 1.1.0 · 9 de diciembre de 2026", styles["DocSub"])]
+    story = [Spacer(1, 0.1 * inch), Paragraph(inline_markup(title), styles["DocTitle"]), Paragraph("Occidental de Maderas & Derivados · versión 1.1.0 · 9 de diciembre de 2026", styles["DocSub"])]
     skipped_title = False
     for kind, value in parse_markdown(source):
         if kind == "h1":
@@ -155,12 +155,12 @@ def render_pdf(source: Path, output: Path, title: str):
         canvas.line(0.55 * inch, 0.46 * inch, width - 0.55 * inch, 0.46 * inch)
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(MUTED)
-        canvas.drawString(0.55 * inch, 0.27 * inch, "Occidental Maderas · Documento de entrega")
+        canvas.drawString(0.55 * inch, 0.27 * inch, "Occidental de Maderas & Derivados · Documento de entrega")
         canvas.drawRightString(width - 0.55 * inch, 0.27 * inch, f"Página {doc.page}")
         canvas.restoreState()
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    doc = SimpleDocTemplate(str(output), pagesize=letter, rightMargin=0.55 * inch, leftMargin=0.55 * inch, topMargin=0.55 * inch, bottomMargin=0.62 * inch, title=title, author="Occidental Maderas")
+    doc = SimpleDocTemplate(str(output), pagesize=letter, rightMargin=0.55 * inch, leftMargin=0.55 * inch, topMargin=0.55 * inch, bottomMargin=0.62 * inch, title=title, author="Occidental de Maderas & Derivados")
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
 
 
@@ -184,7 +184,7 @@ def render_docx(source: Path, output: Path, title: str):
     run.bold = True
     run.font.size = Pt(20)
     run.font.color.rgb = RGBColor(6, 61, 46)
-    sub = doc.add_paragraph("Occidental Maderas · versión 1.1.0 · 9 de diciembre de 2026")
+    sub = doc.add_paragraph("Occidental de Maderas & Derivados · versión 1.1.0 · 9 de diciembre de 2026")
     sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
     sub.runs[0].font.color.rgb = RGBColor(92, 102, 112)
     skipped_title = False
@@ -238,12 +238,12 @@ def main():
         print("DOCX no regenerado: falta python-docx; los PDF sí fueron actualizados.")
 
     installer_candidates = [
-        ROOT / "dist-installer" / "Control_Impresion_Occidental_Maderas_Setup.exe",
-        ROOT / "dist-installer" / "Control_Impresion_Occidental_Maderas_Setup_v1.1.0.exe",
+        ROOT / "dist-installer" / "Control_Impresion_Occidental_de_Maderas_Derivados_Setup.exe",
+        ROOT / "dist-installer" / "Control_Impresion_Occidental_de_Maderas_Derivados_Setup_v1.1.0.exe",
     ]
     installer = next((path for path in installer_candidates if path.exists()), None)
     if installer:
-        destination = DELIVERABLE / "01_instalador" / "Control_Impresion_Occidental_Maderas_Setup_v1.1.0.exe"
+        destination = DELIVERABLE / "01_instalador" / "Control_Impresion_Occidental_de_Maderas_Derivados_Setup_v1.1.0.exe"
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(installer, destination)
     reference = DELIVERABLE / "05_referencia"

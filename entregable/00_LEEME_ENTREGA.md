@@ -1,8 +1,8 @@
-# Entrega Occidental Maderas
+# Entrega Occidental de Maderas & Derivados
 
 ## Paquete de entrega
 
-Este paquete corresponde a la versión 1.1.0 del Control de impresión de etiquetas para Occidental Maderas y Corporación Tectronic. Fue preparado el 9 de diciembre de 2026.
+Este paquete corresponde a la versión 1.1.0 del Control de impresión de etiquetas para Occidental de Maderas & Derivados y Corporación Tectronic. Fue preparado el 9 de diciembre de 2026.
 
 Incluye:
 

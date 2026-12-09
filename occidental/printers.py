@@ -88,4 +88,4 @@ def submit(name, payload):
         except OSError as error:
             raise OSError(f'No se pudo imprimir por Ethernet en {address}:{port}: {error}') from error
         return f'{address}:{port}'
-    return print_raw(name, payload, 'Occidental Maderas · Etiquetas')
+    return print_raw(name, payload, 'Occidental de Maderas & Derivados · Etiquetas')

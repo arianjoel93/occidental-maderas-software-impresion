@@ -22,14 +22,14 @@ from occidental.labels import (
     missing_fields, read_catalog_file, render, write_catalog_example,
 )
 from occidental.labelary import label_size, preview_png
-from occidental.occma import FIELDS as OCCMA_FIELDS
+from occidental.occma import CLIENT_NAME, FIELDS as OCCMA_FIELDS
 from occidental.printers import (
     default_printer, ethernet_target, is_ethernet_target, list_printers, printer_port, submit,
     test_ethernet,
 )
 
 
-APP_NAME = 'Occidental Maderas — Impresión de Etiquetas'
+APP_NAME = f'{CLIENT_NAME} — Impresión de Etiquetas'
 logger = logging.getLogger(__name__)
 RESOURCES = Path(__file__).resolve().with_name('resources')
 BRAND_LOGO = RESOURCES / 'tapatia-madererias.png'

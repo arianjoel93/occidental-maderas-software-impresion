@@ -1,4 +1,4 @@
-# Occidental Maderas · Centro de etiquetas
+# Occidental de Maderas & Derivados · Centro de etiquetas
 
 Aplicación de escritorio para Windows con Python, Flet, SQLite e impresión RAW mediante pywin32.
 
@@ -34,7 +34,7 @@ La aplicación reutiliza `%LOCALAPPDATA%\Occidental Maderas\etiquetas.sqlite3`. 
 
 La aplicación sigue siendo de escritorio y la impresión se ejecuta en la computadora Windows donde está instalada. Para operar desde otra ubicación se puede usar una VPN privada como Tailscale junto con Escritorio remoto. La aplicación no publica una interfaz web ni expone directamente el puerto de la impresora; para una operación multiusuario desde un servidor se requiere desarrollar un servidor de trabajos y un agente local.
 
-El catálogo de Occidental Maderas admite **Clase, Espesor, Ancho, Largo y Piezas**. Captura **No. Pedimento** en **Preparar impresión**, para todo el lote o por producto. La primera importación compatible instala el diseño **Occidental Maderas · Etiqueta con QR**. Si ya tienes un diseño predeterminado, puedes cambiarlo en **Configuración**. El repositorio contiene el código y la definición de la etiqueta. El Excel del cliente, los respaldos SQLite y los ejecutables se manejan por separado.
+El catálogo de Occidental de Maderas & Derivados admite **Clase, Espesor, Ancho, Largo y Piezas**. Captura **No. Pedimento** en **Preparar impresión**, para todo el lote o por producto. La primera importación compatible instala el diseño **Occidental de Maderas & Derivados · Etiqueta con QR**. Si ya tienes un diseño predeterminado, puedes cambiarlo en **Configuración**. El repositorio contiene el código y la definición de la etiqueta. El Excel del cliente, los respaldos SQLite y los ejecutables se manejan por separado.
 
 La vista previa indica el ancho y alto de la etiqueta en milímetros. Si el formato supera el espacio del diálogo, la imagen se reduce de manera proporcional. El tamaño físico que muestra el monitor depende de su resolución y escala.
 

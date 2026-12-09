@@ -1,7 +1,8 @@
 """Catalog field names and the client label format."""
 
+CLIENT_NAME = 'Occidental de Maderas & Derivados'
 FIELDS = {'espesor': 'Espesor', 'ancho': 'Ancho', 'largo': 'Largo', 'piezas': 'Piezas'}
-DESIGN_NAME = 'Occidental Maderas · Etiqueta con QR'
+DESIGN_NAME = f'{CLIENT_NAME} · Etiqueta con QR'
 ZPL = """^XA
 ~TA000
 ~JSN

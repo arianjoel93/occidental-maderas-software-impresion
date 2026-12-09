@@ -1,4 +1,4 @@
-﻿#define AppName "Control de impresión Accidental Maderas y Derivados"
+#define AppName "Control de impresión Occidental de Maderas & Derivados"
 #define AppPublisher "Corporación Tectronic S.A. de C.V."
 #define AppEmail "soporte@tectronic.mx"
 #ifndef AppVersion
@@ -27,7 +27,7 @@ WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
 OutputDir=..\dist-installer
-OutputBaseFilename=Control_Impresion_Occidental_Maderas_Setup
+OutputBaseFilename=Control_Impresion_Occidental_de_Maderas_Derivados_Setup
 SetupIconFile=..\occidental\resources\tapatia-madererias.ico
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExe}

@@ -50,7 +50,7 @@ def _protect_bytes(data: bytes) -> bytes:
 
         encrypted = win32crypt.CryptProtectData(
             data,
-            "Occidental Maderas SQLite backup",
+            "Occidental de Maderas & Derivados SQLite backup",
             None,
             None,
             None,

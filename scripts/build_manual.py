@@ -57,7 +57,7 @@ def footer(canvas, doc):
     canvas.line(0.55 * inch, 0.46 * inch, width - 0.55 * inch, 0.46 * inch)
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(MUTED)
-    canvas.drawString(0.55 * inch, 0.27 * inch, "Occidental Maderas · Manual de usuario")
+    canvas.drawString(0.55 * inch, 0.27 * inch, "Occidental de Maderas & Derivados · Manual de usuario")
     canvas.drawRightString(width - 0.55 * inch, 0.27 * inch, f"Página {doc.page}")
     canvas.restoreState()
 
@@ -81,7 +81,7 @@ story.append(P("Aplicación de escritorio para seleccionar productos, preparar e
 story.append(Spacer(1, 0.25 * inch))
 story.append(P("Novedades de esta versión", "H1Brand"))
 story.append(P("La aplicación inicia con un paquete instalado en carpeta para reducir la espera del primer arranque. La vista de impresión conserva la última selección válida, ofrece navegación individual de etiquetas y mantiene separados los flujos de catálogo, impresión e historial.", "Callout"))
-story.append(Table([[P("Versión", "TableText"), P("1.1.0", "TableText")], [P("Empresa", "TableText"), P("Occidental Maderas", "TableText")], [P("Plataforma", "TableText"), P("Windows 10/11 · 64 bits", "TableText")]], colWidths=[1.3 * inch, 4.9 * inch], style=TableStyle([("BACKGROUND", (0, 0), (0, -1), WOOD), ("BOX", (0, 0), (-1, -1), 0.6, LINE), ("INNERGRID", (0, 0), (-1, -1), 0.3, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)])))
+story.append(Table([[P("Versión", "TableText"), P("1.1.0", "TableText")], [P("Empresa", "TableText"), P("Occidental de Maderas & Derivados", "TableText")], [P("Plataforma", "TableText"), P("Windows 10/11 · 64 bits", "TableText")]], colWidths=[1.3 * inch, 4.9 * inch], style=TableStyle([("BACKGROUND", (0, 0), (0, -1), WOOD), ("BOX", (0, 0), (-1, -1), 0.6, LINE), ("INNERGRID", (0, 0), (-1, -1), 0.3, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)])))
 story.append(PageBreak())
 
 story.extend(section("1. Flujo de trabajo", "El flujo recomendado es seleccionar productos, revisar la etiqueta, preparar los datos y finalmente imprimir.", [
@@ -133,7 +133,7 @@ story.extend(section("7. Inicio y solución de problemas", "La versión instalad
 ]))
 story.append(P("Soporte: soporte@tectronic.mx", "Callout"))
 
-doc = SimpleDocTemplate(str(OUTPUTS[0]), pagesize=letter, rightMargin=0.55 * inch, leftMargin=0.55 * inch, topMargin=0.55 * inch, bottomMargin=0.62 * inch, title="Manual de usuario · Occidental Maderas", author="Occidental Maderas")
+doc = SimpleDocTemplate(str(OUTPUTS[0]), pagesize=letter, rightMargin=0.55 * inch, leftMargin=0.55 * inch, topMargin=0.55 * inch, bottomMargin=0.62 * inch, title="Manual de usuario · Occidental de Maderas & Derivados", author="Occidental de Maderas & Derivados")
 OUTPUTS[0].parent.mkdir(parents=True, exist_ok=True)
 doc.build(story, onFirstPage=footer, onLaterPages=footer)
 for output in OUTPUTS[1:]:

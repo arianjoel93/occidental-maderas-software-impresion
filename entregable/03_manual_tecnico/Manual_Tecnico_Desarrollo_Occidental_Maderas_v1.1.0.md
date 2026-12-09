@@ -2,7 +2,7 @@
 
 ## 1. Propósito
 
-Este documento describe la solución entregada para el Control de impresión de etiquetas de Occidental Maderas. Está dirigido a programación, soporte técnico y mantenimiento. Explica las herramientas utilizadas, la arquitectura, la persistencia, el flujo de impresión, el empaquetado, las pruebas y las recomendaciones para futuras versiones.
+Este documento describe la solución entregada para el Control de impresión de etiquetas de Occidental de Maderas & Derivados. Está dirigido a programación, soporte técnico y mantenimiento. Explica las herramientas utilizadas, la arquitectura, la persistencia, el flujo de impresión, el empaquetado, las pruebas y las recomendaciones para futuras versiones.
 
 ## 2. Herramientas y versiones
 
@@ -25,7 +25,7 @@ Este documento describe la solución entregada para el Control de impresión de 
 - `main.py`: punto de entrada de la aplicación.
 - `occidental/flet_app.py`: ventanas, navegación, catálogo, impresión, configuración e historial.
 - `occidental/labels.py`: modelos, validación, diseños, folios y generación de comandos.
-- `occidental/occma.py`: plantilla y reglas específicas de Occidental Maderas.
+- `occidental/occma.py`: plantilla y reglas específicas de Occidental de Maderas & Derivados.
 - `occidental/labelary.py`: solicitud y renderizado de vistas previas ZPL.
 - `occidental/printers.py`: detección de colas Windows, validación de IP y puerto, prueba de conectividad y envío RAW por USB o Ethernet.
 - `occidental/raw_printing.py`: envío de comandos RAW a Windows.

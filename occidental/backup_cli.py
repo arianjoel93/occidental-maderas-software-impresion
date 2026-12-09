@@ -15,7 +15,7 @@ def database_path() -> Path:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Protege o restaura la base local de Occidental Maderas.")
+    parser = argparse.ArgumentParser(description="Protege o restaura la base local de Occidental de Maderas & Derivados.")
     parser.add_argument("action", choices=("backup", "list", "restore"))
     parser.add_argument("backup", nargs="?", help="Nombre o ruta del respaldo para restore")
     args = parser.parse_args()
@@ -44,4 +44,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

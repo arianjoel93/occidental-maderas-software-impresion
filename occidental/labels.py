@@ -10,7 +10,7 @@ import re
 import sqlite3
 import unicodedata
 
-from occidental.occma import DESIGN_NAME, FIELDS as OCCMA_FIELDS, PREVIOUS_ZPLS, ZPL as OCCMA_ZPL
+from occidental.occma import CLIENT_NAME, DESIGN_NAME, FIELDS as OCCMA_FIELDS, PREVIOUS_ZPLS, ZPL as OCCMA_ZPL
 from occidental.security import BackupError, maybe_backup_database, protect_database_path
 
 
@@ -64,7 +64,8 @@ LIMIT = 500
 BUILTIN_FIELDS = {'sku': 'SKU', 'nombre': 'Nombre', 'descripcion': 'Descripción', 'folio': 'Folio'}
 LABEL_FIELDS = {'clase': 'Clase', 'medidas': 'Medidas', 'piezas_texto': 'Piezas con unidad',
                 'pedimento': 'No. Pedimento', 'fecha_entrada': 'Fecha de entrada automática',
-                'qr_occma': 'QR de Occidental Maderas'}
+                'qr_occma': f'QR de {CLIENT_NAME}'}
+PREVIOUS_DESIGN_NAME = 'Occidental Maderas · Etiqueta con QR'
 PEDIMENTO_COLUMNS = {'pedimento', 'no_pedimento', 'numero_de_pedimento', 'no_de_pedimento'}
 
 
@@ -296,6 +297,10 @@ class LabelStore:
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             self._migrate(db)
+            db.execute("UPDATE designs SET name=? WHERE name=? AND language='ZPL'",
+                       (DESIGN_NAME, PREVIOUS_DESIGN_NAME))
+            db.execute("UPDATE settings SET value=? WHERE key='design' AND value=?",
+                       (DESIGN_NAME, PREVIOUS_DESIGN_NAME))
             db.executemany("UPDATE designs SET source=? WHERE name=? AND language='ZPL' AND source=?",
                            ((OCCMA_ZPL, DESIGN_NAME, prior) for prior in PREVIOUS_ZPLS))
             db.execute("INSERT OR IGNORE INTO settings VALUES ('next_folio', '1')")

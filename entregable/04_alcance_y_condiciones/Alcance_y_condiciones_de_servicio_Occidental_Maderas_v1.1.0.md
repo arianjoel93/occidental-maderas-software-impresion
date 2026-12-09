@@ -2,8 +2,8 @@
 
 ## 1. Identificación
 
-**Proyecto:** Control de impresión de etiquetas para Occidental Maderas  
-**Cliente:** Occidental Maderas  
+**Proyecto:** Control de impresión de etiquetas para Occidental de Maderas & Derivados  
+**Cliente:** Occidental de Maderas & Derivados  
 **Proveedor:** Corporación Tectronic  
 **Versión entregada:** 1.1.0  
 **Fecha:** 9 de diciembre de 2026
