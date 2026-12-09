@@ -5,10 +5,6 @@ import re
 import shutil
 from pathlib import Path
 
-from docx import Document
-from docx.enum.section import WD_SECTION
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Inches, Pt, RGBColor
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import letter
@@ -109,7 +105,7 @@ def pdf_styles():
 
 def render_pdf(source: Path, output: Path, title: str):
     styles = pdf_styles()
-    story = [Spacer(1, 0.1 * inch), Paragraph(inline_markup(title), styles["DocTitle"]), Paragraph("Occidental Maderas · versión 1.1.0 · 4 de diciembre de 2026", styles["DocSub"])]
+    story = [Spacer(1, 0.1 * inch), Paragraph(inline_markup(title), styles["DocTitle"]), Paragraph("Occidental Maderas · versión 1.1.0 · 9 de diciembre de 2026", styles["DocSub"])]
     skipped_title = False
     for kind, value in parse_markdown(source):
         if kind == "h1":
@@ -169,6 +165,10 @@ def render_pdf(source: Path, output: Path, title: str):
 
 
 def render_docx(source: Path, output: Path, title: str):
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import Inches, Pt, RGBColor
+
     doc = Document()
     section = doc.sections[0]
     section.top_margin = Inches(0.65)
@@ -184,7 +184,7 @@ def render_docx(source: Path, output: Path, title: str):
     run.bold = True
     run.font.size = Pt(20)
     run.font.color.rgb = RGBColor(6, 61, 46)
-    sub = doc.add_paragraph("Occidental Maderas · versión 1.1.0 · 4 de diciembre de 2026")
+    sub = doc.add_paragraph("Occidental Maderas · versión 1.1.0 · 9 de diciembre de 2026")
     sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
     sub.runs[0].font.color.rgb = RGBColor(92, 102, 112)
     skipped_title = False
@@ -230,7 +230,12 @@ def main():
         shutil.copy2(user_pdf, packaged_user_pdf)
     render_pdf(tech, DELIVERABLE / "03_manual_tecnico" / "Manual_Tecnico_Desarrollo_Occidental_Maderas_v1.1.0.pdf", "Manual técnico de desarrollo")
     render_pdf(scope, DELIVERABLE / "04_alcance_y_condiciones" / "Alcance_y_condiciones_de_servicio_Occidental_Maderas_v1.1.0.pdf", "Alcance entregado y condiciones de servicio")
-    render_docx(scope, DELIVERABLE / "04_alcance_y_condiciones" / "Alcance_y_condiciones_de_servicio_Occidental_Maderas_v1.1.0.docx", "Alcance entregado y condiciones de servicio")
+    try:
+        render_docx(scope, DELIVERABLE / "04_alcance_y_condiciones" / "Alcance_y_condiciones_de_servicio_Occidental_Maderas_v1.1.0.docx", "Alcance entregado y condiciones de servicio")
+    except ModuleNotFoundError as error:
+        if error.name != "docx":
+            raise
+        print("DOCX no regenerado: falta python-docx; los PDF sí fueron actualizados.")
 
     installer_candidates = [
         ROOT / "dist-installer" / "Control_Impresion_Occidental_Maderas_Setup.exe",

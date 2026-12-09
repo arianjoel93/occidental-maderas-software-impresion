@@ -2,7 +2,7 @@
 
 ## Paquete de entrega
 
-Este paquete corresponde a la versión 1.1.0 del Control de impresión de etiquetas para Occidental Maderas y Corporación Tectronic. Fue preparado el 4 de diciembre de 2026.
+Este paquete corresponde a la versión 1.1.0 del Control de impresión de etiquetas para Occidental Maderas y Corporación Tectronic. Fue preparado el 9 de diciembre de 2026.
 
 Incluye:
 

@@ -6,7 +6,7 @@
 **Cliente:** Occidental Maderas  
 **Proveedor:** Corporación Tectronic  
 **Versión entregada:** 1.1.0  
-**Fecha:** 4 de diciembre de 2026
+**Fecha:** 9 de diciembre de 2026
 
 Este documento describe qué se entrega, qué se considera corrección o detalle del alcance y qué se considera una nueva funcionalidad con cotización adicional. Su objetivo es evitar interpretaciones distintas después de la entrega.
 
@@ -24,7 +24,8 @@ La entrega comprende:
 - impresión manual y por lote;
 - diseños de etiqueta configurables;
 - historial y reimpresión;
-- configuración de impresora y diseño;
+- configuración de impresora USB o Ethernet, incluyendo IP, puerto y prueba de conexión;
+- carga y edición de diseños ZPL, TSPL y PRN, con variables copiables;
 - manual de usuario;
 - manual técnico de programación y operación;
 - documentación de instalación y respaldo.

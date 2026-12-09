@@ -498,14 +498,25 @@ class LabelStore:
             db.execute("INSERT OR REPLACE INTO settings VALUES ('hidden_catalog_columns', ?)",
                        (json.dumps(sorted(columns)),))
 
-    def save_settings(self, printer, design, next_folio):
+    def save_settings(self, printer, design, next_folio, *, transport='USB', printer_ip='', printer_port=9100):
         if type(next_folio) is not int or next_folio < 1:
             raise ValueError('Escribe el siguiente folio como un número entero positivo.')
+        transport = str(transport or 'USB').upper()
+        if transport not in {'USB', 'ETHERNET'}:
+            raise ValueError('El tipo de conexión debe ser USB o Ethernet.')
+        try:
+            printer_port = int(str(printer_port).strip())
+        except (TypeError, ValueError) as error:
+            raise ValueError('El puerto debe ser un número entre 1 y 65535.') from error
+        if not 1 <= printer_port <= 65535:
+            raise ValueError('El puerto debe ser un número entre 1 y 65535.')
         self._backup_before_write()
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             db.executemany('INSERT OR REPLACE INTO settings VALUES (?, ?)',
-                           (('printer', printer), ('design', design), ('next_folio', str(next_folio))))
+                           (('printer', printer), ('design', design), ('next_folio', str(next_folio)),
+                            ('transport', transport), ('printer_ip', str(printer_ip or '').strip()),
+                            ('printer_port', str(printer_port))))
 
     def prepare_print(self, items, copies, design):
         return self.prepare_print_batch([(item, copies) for item in items], design)

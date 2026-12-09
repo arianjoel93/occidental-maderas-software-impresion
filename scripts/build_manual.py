@@ -117,10 +117,15 @@ story.append(PageBreak())
 
 story.extend(section("5. Historial y configuración", "Estas secciones permiten comprobar trabajos anteriores y adaptar la aplicación al equipo.", [
     "Historial muestra las impresiones realizadas y permite reimprimir un trabajo sin volver a capturar todos sus datos.",
-    "Configuración concentra impresora, formato, rutas y preferencias disponibles para el equipo.",
+    "Configuración concentra impresora, formato, rutas y preferencias disponibles para el equipo. USB es la opción predeterminada y usa una cola instalada en Windows.",
+    "Para una impresora de red selecciona Ethernet, captura la IP y el puerto RAW, normalmente 9100, y pulsa Probar conexión. Guarda la configuración después de comprobar la conexión.",
     "Si una impresora no aparece, confirme que esté instalada en Windows y que el controlador corresponda al modelo.",
 ]))
-story.extend(section("6. Inicio y solución de problemas", "La versión instalada utiliza un paquete en carpeta. Esto evita desempaquetar cientos de megabytes cada vez que se ejecuta.", [
+story.extend(section("6. Diseños y variables", "La sección Diseños permite administrar plantillas ZPL y TSPL.", [
+    "Nuevo diseño acepta archivos .zpl, .tspl, .prn y .txt. Los archivos .prn se interpretan como TSPL y deben contener un único comando PRINT.",
+    "Después de cargar una plantilla puedes editarla desde la misma ventana. Pulsa una variable para copiar el token completo, por ejemplo {{sku}}, o usa Copiar todas.",
+]))
+story.extend(section("7. Inicio y solución de problemas", "La versión instalada utiliza un paquete en carpeta. Esto evita desempaquetar cientos de megabytes cada vez que se ejecuta.", [
     "El primer inicio después de instalar puede tardar un poco más mientras Windows registra componentes; los siguientes deben ser más ágiles.",
     "Si la aplicación no abre, cierre otra instancia desde el Administrador de tareas y vuelva a iniciar desde el acceso directo creado por el instalador.",
     "Si aparece un error de permisos en logs, use una ruta de datos dentro de AppData del usuario y no dentro de Program Files.",

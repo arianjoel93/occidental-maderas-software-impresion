@@ -23,7 +23,10 @@ from occidental.labels import (
 )
 from occidental.labelary import label_size, preview_png
 from occidental.occma import FIELDS as OCCMA_FIELDS
-from occidental.printers import default_printer, list_printers, printer_port, submit
+from occidental.printers import (
+    default_printer, ethernet_target, is_ethernet_target, list_printers, printer_port, submit,
+    test_ethernet,
+)
 
 
 APP_NAME = 'Occidental Maderas — Impresión de Etiquetas'
@@ -824,11 +827,16 @@ class LabelApp:
         def change_filter(field):
             self.search_field = field
             self.catalog_page = 0
+            for item in filter_items:
+                item.checked = item.data == field
+            self.filter_button.items = filter_items
             self.refresh_catalog_view()
 
         filter_items = [
             ft.PopupMenuItem(
-                content=('✓ ' if field == self.search_field else '') + label,
+                content=label,
+                checked=field == self.search_field,
+                data=field,
                 on_click=lambda _, field=field: change_filter(field),
             )
             for field, label in {'': 'Todos', **search_fields}.items()
@@ -887,9 +895,8 @@ class LabelApp:
                    expand=True,
                    alignment=ft.MainAxisAlignment.CENTER,
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Row([catalog_actions], right=0, top=0, bottom=0,
-                   alignment=ft.MainAxisAlignment.END,
-                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ft.Container(catalog_actions, right=0, top=0, bottom=0, width=260,
+                         alignment=ft.Alignment.CENTER_RIGHT),
         ], height=50, fit=StackFit.EXPAND,
         )
         self.selection_actions_row = ft.Stack([
@@ -899,9 +906,8 @@ class LabelApp:
                        spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ], expand=True, spacing=8, alignment=ft.MainAxisAlignment.CENTER,
                vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Row([self.catalog_commands], right=0, top=0, bottom=0,
-                   alignment=ft.MainAxisAlignment.END,
-                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ft.Container(self.catalog_commands, right=0, top=0, bottom=0, width=260,
+                         alignment=ft.Alignment.CENTER_RIGHT),
         ], height=50, fit=StackFit.EXPAND,
         )
         self.catalog_context_row = ft.Container(self.catalog_search_surface, padding=0,
@@ -1448,14 +1454,16 @@ class LabelApp:
         async def load(_):
             try:
                 picked = await self.picker.pick_files(file_type=ft.FilePickerFileType.CUSTOM,
-                                                      allowed_extensions=['zpl', 'tspl', 'txt'])
+                                                      allowed_extensions=['zpl', 'tspl', 'prn', 'txt'])
                 if picked:
                     path = Path(picked[0].path)
                     field.value = path.read_text(encoding='utf-8-sig')
                     if not name.value:
                         name.value = path.stem
-                    if path.suffix.lower() in {'.zpl', '.tspl'}:
-                        format_box.value = path.suffix[1:].upper()
+                    if path.suffix.lower() == '.zpl':
+                        format_box.value = 'ZPL'
+                    elif path.suffix.lower() in {'.tspl', '.prn'}:
+                        format_box.value = 'TSPL'
                     self.page.update()
             except Exception as exc:
                 error.value = str(exc)
@@ -1473,12 +1481,28 @@ class LabelApp:
             self.notice('Diseño guardado.')
 
         available = {**BUILTIN_FIELDS, **LABEL_FIELDS, **self.store.catalog_fields()}
+        variables = ['{{' + field + '}}' for field in available]
+
+        async def copy_variable(_, value):
+            await self.clipboard.set(value)
+            self.notice(f'Variable copiada: {value}', kind='info', heading='Copiado')
+
+        async def copy_all(_):
+            await self.clipboard.set('\n'.join(variables))
+            self.notice('Todas las variables fueron copiadas.', kind='info', heading='Copiado')
+
+        copy_all_button = action('Copiar todas', lambda event: self.page.run_task(copy_all, event),
+                                 ft.Icons.CONTENT_COPY_OUTLINED, height=FIELD_HEIGHT)
         format_box.expand = not view
         language_row = (format_box if view else
                         ft.Row([format_box, action('Cargar archivo', load, ft.Icons.UPLOAD_FILE,
                                                    height=FIELD_HEIGHT)], spacing=12))
-        fields = [name, language_row, field, title('Variables', 13),
-                  ft.Row([badge('{{' + field + '}}', code=True) for field in available], wrap=True), error]
+        fields = [name, language_row, field,
+                  ft.Row([title('Variables', 13), ft.Container(expand=True), copy_all_button]),
+                  ft.Row([ft.OutlinedButton(content=ft.Text(value, font_family='Consolas', size=12),
+                                            on_click=lambda event, value=value: self.page.run_task(
+                                                copy_variable, event, value), height=34)
+                          for value in variables], wrap=True), error]
         buttons = [action('Cerrar' if view else 'Cancelar', lambda _: self.close())]
         if not view:
             buttons.append(action('Guardar diseño', save, primary=True))
@@ -1516,10 +1540,28 @@ class LabelApp:
             options.insert(0, option(saved))
         return options
 
+    def configured_printer(self):
+        if self.store.setting('transport', 'USB').upper() == 'ETHERNET':
+            try:
+                return ethernet_target(self.store.setting('printer_ip'),
+                                       self.store.setting('printer_port', '9100'))
+            except ValueError:
+                return ''
+        return self.store.setting('printer')
+
     def settings(self):
         current = self.store.setting('printer')
+        saved_transport = self.store.setting('transport', 'USB').upper()
+        transport = compact_select(value=saved_transport if saved_transport in {'USB', 'ETHERNET'} else 'USB',
+                                   options=[option('USB'), ft.DropdownOption(key='ETHERNET', text='Ethernet')])
         printers = compact_select(value=current or self.windows_default,
                                options=self.printer_options(current))
+        printer_ip = ft.TextField(label='IP de la impresora', value=self.store.setting('printer_ip'),
+                                  **compact_field_style())
+        printer_port_box = ft.TextField(label='Puerto', value=self.store.setting('printer_port', '9100'),
+                                        width=112, keyboard_type=ft.KeyboardType.NUMBER,
+                                        **compact_field_style())
+        printer_ip.expand = True
         port = ft.Text('Buscando impresoras instaladas…', color=MUTED, size=13, expand=True)
         designs = self.store.designs()
         names = [record[0] for record in designs]
@@ -1531,6 +1573,16 @@ class LabelApp:
         port_icon = ft.Icon(ft.Icons.INFO_OUTLINE, color=ACCENT, size=19)
 
         async def update_port(_=None):
+            if transport.value == 'ETHERNET':
+                port_icon.name, port_icon.color = ft.Icons.INFO_OUTLINE, ACCENT
+                try:
+                    target = ethernet_target(printer_ip.value, printer_port_box.value)
+                    port.value = f'Conexión Ethernet configurada · {target.removeprefix("ETHERNET:")}'
+                    port_icon.name, port_icon.color = ft.Icons.CHECK_CIRCLE, NOTICES['success'][2]
+                except ValueError as exc:
+                    port.value = str(exc)
+                self.safe_update()
+                return
             selected = printers.value
             port_icon.name, port_icon.color = ft.Icons.INFO_OUTLINE, ACCENT
             if not selected:
@@ -1553,8 +1605,33 @@ class LabelApp:
             self.safe_update()
 
         printers.on_select = update_port
+        printer_ip.on_change = update_port
+        printer_port_box.on_change = update_port
+
+        def refresh_transport(_=None):
+            usb_row.visible = transport.value == 'USB'
+            ethernet_row.visible = transport.value == 'ETHERNET'
+            refresh_button.visible = transport.value == 'USB'
+            network_test_button.visible = transport.value == 'ETHERNET'
+            self.safe_update()
+            self.page.run_task(update_port)
+
+        async def test_network(_):
+            try:
+                target = await asyncio.to_thread(test_ethernet, printer_ip.value, printer_port_box.value)
+                port.value = f'Conexión comprobada · {target.removeprefix("ETHERNET:")}'
+                port_icon.name, port_icon.color = ft.Icons.CHECK_CIRCLE, NOTICES['success'][2]
+                self.notice('La impresora respondió en el puerto configurado.', heading='Conexión Ethernet comprobada')
+            except (OSError, ValueError) as exc:
+                port.value = str(exc)
+                port_icon.name, port_icon.color = ft.Icons.ERROR_OUTLINE, NOTICES['error'][2]
+                self.notice(str(exc), kind='error', heading='No se pudo conectar con la impresora')
+            self.safe_update()
 
         async def discover(_, *, quiet=False):
+            if transport.value == 'ETHERNET':
+                await update_port()
+                return
             try:
                 await self.load_printers()
                 if self.discover_printers is not discover or self.active_tab != 'Configuración':
@@ -1575,7 +1652,18 @@ class LabelApp:
                 value = (next_folio.value or '').strip()
                 if not value.isascii() or not value.isdecimal() or len(value) > 18:
                     raise ValueError('Escribe el siguiente folio como un número entero positivo.')
-                self.store.save_settings(printers.value or '', template.value or '', int(value))
+                if transport.value == 'ETHERNET':
+                    target = ethernet_target(printer_ip.value, printer_port_box.value)
+                    stored_printer = target
+                    stored_ip = printer_ip.value.strip()
+                    stored_port = int(printer_port_box.value)
+                else:
+                    stored_printer = printers.value or ''
+                    stored_ip = self.store.setting('printer_ip')
+                    stored_port = int(self.store.setting('printer_port', '9100'))
+                self.store.save_settings(stored_printer, template.value or '', int(value),
+                                         transport=transport.value,
+                                         printer_ip=stored_ip, printer_port=stored_port)
                 self.notice('Se actualizaron la impresora, el diseño y el siguiente folio.',
                             heading='Configuración guardada')
                 self.navigate('Impresión')
@@ -1589,13 +1677,24 @@ class LabelApp:
             return ft.Row([ft.Container(title(label, 14), width=218), control],
                           vertical_alignment=ft.CrossAxisAlignment.CENTER, spacing=16)
 
+        usb_row = setting_row('Impresora USB', printers)
+        ethernet_row = setting_row('Conexión Ethernet', ft.Row([printer_ip, printer_port_box], expand=True, spacing=8))
+        refresh_button = icon_action(ft.Icons.REFRESH, 'Actualizar impresoras', discover)
+        network_test_button = action('Probar conexión', lambda event: self.page.run_task(test_network, event),
+                                     ft.Icons.WIFI_FIND, height=FIELD_HEIGHT)
+        transport.on_select = refresh_transport
+        usb_row.visible = transport.value == 'USB'
+        ethernet_row.visible = transport.value == 'ETHERNET'
+        refresh_button.visible = transport.value == 'USB'
+
         form = form_column([
-            setting_row('Impresora', printers),
+            setting_row('Tipo de conexión', transport),
+            usb_row,
+            ethernet_row,
             setting_row('Diseño predeterminado', template),
             setting_row('Siguiente folio', next_folio),
             ft.Divider(height=14, thickness=1, color=LINE),
-            ft.Row([port_icon, port,
-                    icon_action(ft.Icons.REFRESH, 'Actualizar impresoras', discover)]),
+            ft.Row([port_icon, port, network_test_button, refresh_button], spacing=8),
             ft.Row([action('Guardar configuración', save, ft.Icons.SAVE_OUTLINED, primary=True)],
                    alignment=ft.MainAxisAlignment.CENTER),
         ], spacing=10)
@@ -1603,6 +1702,7 @@ class LabelApp:
             ft.Column([ft.Container(surface(form, padding=28), width=720, margin=ft.Margin.only(top=14))],
                       expand=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER, scroll=ft.ScrollMode.AUTO),
         ]
+        self.page.run_task(update_port)
 
     def help_page(self):
         async def open_link(url):
@@ -1831,7 +1931,8 @@ class LabelApp:
                         kind='warning', heading='Envío sin confirmar')
         else:
             await asyncio.to_thread(self.store.finish_print, job, windows_job)
-            self.notice(f'{notice} · Trabajo de Windows {windows_job}.', heading='Trabajo enviado')
+            destination = f' · Trabajo {windows_job}' if windows_job else ''
+            self.notice(f'{notice}{destination}.', heading='Trabajo enviado')
 
     def reprint(self, entry, refresh):
         if self.busy:
@@ -1846,9 +1947,10 @@ class LabelApp:
             selected = printer.value
             self.close()
             try:
-                available = await asyncio.to_thread(list_printers)
-                if selected not in {item['pPrinterName'] for item in available}:
-                    raise ValueError('La impresora elegida ya no está disponible.')
+                if not is_ethernet_target(selected):
+                    available = await asyncio.to_thread(list_printers)
+                    if selected not in {item['pPrinterName'] for item in available}:
+                        raise ValueError('La impresora elegida ya no está disponible.')
                 job, payload = await asyncio.to_thread(self.store.prepare_reprint, entry.id, selected)
                 await self.spool_job(selected, job, payload, f'Folio {entry.folio}')
             except (OSError, sqlite3.Error, ValueError) as exc:
@@ -1876,10 +1978,16 @@ class LabelApp:
                     return
                 choices = self.windows_printers
                 saved = self.store.setting('printer')
-                printer.options = self.printer_options()
-                printer.value = next((name for name in (entry.printer, saved, self.windows_default)
-                                      if name in choices), choices[0] if choices else None)
-                status.value = '' if choices else 'No hay impresoras disponibles.'
+                if is_ethernet_target(entry.printer) or is_ethernet_target(saved):
+                    ethernet_saved = entry.printer if is_ethernet_target(entry.printer) else saved
+                    printer.options = [option(ethernet_saved)]
+                    printer.value = ethernet_saved
+                    status.value = f'Ethernet configurada · {ethernet_saved.removeprefix("ETHERNET:")}'
+                else:
+                    printer.options = self.printer_options()
+                    printer.value = next((name for name in (entry.printer, saved, self.windows_default)
+                                          if name in choices), choices[0] if choices else None)
+                    status.value = '' if choices else 'No hay impresoras disponibles.'
                 send.disabled = not printer.value
             except Exception:
                 status.value = 'No se pudieron consultar las impresoras de Windows.'
@@ -1892,7 +2000,7 @@ class LabelApp:
         if self.busy or not items:
             return
         records = {record[0]: record for record in self.store.designs()}
-        selected = self.store.setting('printer')
+        selected = self.configured_printer()
         layout = records.get(self.store.setting('design'))
         copies = ft.TextField(tooltip='Copias para todos', expand=True, value='1',
                               keyboard_type=ft.KeyboardType.NUMBER, **compact_field_style())
@@ -1952,6 +2060,12 @@ class LabelApp:
                 printer_message.value = 'Guarda una impresora en Configuración para poder imprimir.'
                 self.safe_update()
                 return
+            if is_ethernet_target(selected):
+                ready = True
+                printer_message.value = f'Ethernet configurada · {selected.removeprefix("ETHERNET:")}'
+                printer_message.visible = True
+                update_summary()
+                return
             try:
                 available = await asyncio.to_thread(list_printers)
             except Exception:
@@ -1973,9 +2087,10 @@ class LabelApp:
             self.busy = True
             self.close()
             try:
-                available = await asyncio.to_thread(list_printers)
-                if selected not in {item['pPrinterName'] for item in available}:
-                    raise ValueError('La cola ya no está instalada. Selecciona otra en Configuración.')
+                if not is_ethernet_target(selected):
+                    available = await asyncio.to_thread(list_printers)
+                    if selected not in {item['pPrinterName'] for item in available}:
+                        raise ValueError('La cola ya no está instalada. Selecciona otra en Configuración.')
                 first, last, payload, job = await asyncio.to_thread(
                     self.store.prepare_print_batch, entries, layout, printer=selected,
                 )

@@ -18,8 +18,9 @@ GUIDE = (
         'La aplicación conserva la última selección utilizada para imprimir; los checkboxes de la tabla permiten quitar productos del lote actual.',
     )),
     ('Configurar el equipo', (
-        'En Configuración selecciona la impresora de Windows y guarda el diseño predeterminado. Para las etiquetas de madera, elige Occidental Maderas · Etiqueta con QR.',
-        'Comprueba el siguiente folio. Si lo reduces puedes repetir números ya impresos. Guarda la configuración.',
+        'En Configuración selecciona USB para usar una cola instalada en Windows; es la conexión predeterminada. Guarda el diseño predeterminado y el siguiente folio.',
+        'Para una impresora de red elige Ethernet, escribe la IP y el puerto RAW, normalmente 9100, y pulsa Probar conexión. Después guarda la configuración. La aplicación envía ZPL o TSPL directamente a esa dirección.',
+        'Si Ethernet no responde, revisa la IP fija, el puerto de impresión, la red local y el firewall. No publiques el puerto de la impresora directamente en Internet.',
     )),
     ('Importar y consultar productos', (
         'En Base de datos abre ⋯ y elige Importar Excel o CSV cuando ya existan productos; si el catálogo está vacío, usa el botón verde principal. Para madera, el archivo usa Clase, Espesor, Ancho, Largo y Piezas.',
@@ -33,6 +34,10 @@ GUIDE = (
         'En el menú ⋯ elige Imprimir manual para capturar un producto sin guardarlo en la base. La ventana muestra solo los campos que utiliza el diseño configurado; el folio y la fecha se generan automáticamente.',
         'Pulsa Imprimir y verifica la salida física. Trabajo enviado indica que Windows recibió el trabajo.',
     )),
+    ('Diseños', (
+        'En Diseños puedes cargar archivos .zpl, .tspl, .prn o .txt. Los archivos .prn se interpretan como TSPL; confirma que incluyan un único comando PRINT.',
+        'Después de cargar el archivo puedes editarlo desde la ventana Nuevo diseño o Editar diseño. Pulsa una variable para copiarla con el formato {{variable}} o usa Copiar todas.',
+    )),
     ('Consultar y reimprimir', (
         'En Historial busca por folio, fecha de impresión, producto o Leer QR. Si el QR coincide con varias etiquetas, identifica el folio y la fecha que necesitas.',
         'Pulsa Reimprimir en la fila. Se conserva el folio y el contenido original de la etiqueta.',
@@ -42,6 +47,7 @@ GUIDE = (
 TROUBLESHOOTING = (
     ('La impresora no aparece', 'Revisa la conexión y el controlador en Windows. Actualiza la lista en Configuración y guarda la cola correcta.'),
     ('El trabajo se envió pero no salió', 'Revisa la cola de Windows, el material y los avisos de la impresora. Comprueba si salió alguna copia antes de reenviar.'),
+    ('Ethernet no imprime', 'En Configuración pulsa Probar conexión. Si falla, confirma la IP, el puerto RAW 9100, que la computadora tenga acceso a la misma red y que la impresora acepte ZPL o TSPL por TCP.'),
     ('El QR no llena el formulario', 'Coloca el cursor en Producto. El lector debe emitir Tab entre Producto, Fecha de entrada, Descripción, No. Pedimento y Piezas. Comprueba que la fecha acepte DD/MM/AAAA.'),
     ('El pedimento aparece vacío', 'Captúralo en Preparar impresión y confirma el valor de la fila antes de imprimir.'),
     ('La vista previa no carga', 'Usa Reintentar y revisa la conexión a internet. La vista previa ZPL utiliza Labelary.'),

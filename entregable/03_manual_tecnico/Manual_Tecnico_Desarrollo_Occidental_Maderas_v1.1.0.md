@@ -27,7 +27,7 @@ Este documento describe la solución entregada para el Control de impresión de 
 - `occidental/labels.py`: modelos, validación, diseños, folios y generación de comandos.
 - `occidental/occma.py`: plantilla y reglas específicas de Occidental Maderas.
 - `occidental/labelary.py`: solicitud y renderizado de vistas previas ZPL.
-- `occidental/printers.py`: detección y configuración de impresoras.
+- `occidental/printers.py`: detección de colas Windows, validación de IP y puerto, prueba de conectividad y envío RAW por USB o Ethernet.
 - `occidental/raw_printing.py`: envío de comandos RAW a Windows.
 - `occidental/backup_cli.py`: consulta, creación y restauración de respaldos.
 - `occidental/resources/`: logo, iconos, plantillas y manual integrado.
@@ -37,7 +37,7 @@ Este documento describe la solución entregada para el Control de impresión de 
 
 ## 4. Arquitectura y flujo
 
-La aplicación es de escritorio y trabaja localmente. Flet presenta la interfaz; los módulos de dominio validan y transforman los datos; SQLite conserva la información; la capa de impresoras entrega comandos RAW a la cola de Windows.
+La aplicación es de escritorio y trabaja localmente. Flet presenta la interfaz; los módulos de dominio validan y transforman los datos; SQLite conserva la información; la capa de impresoras entrega comandos RAW a la cola de Windows o directamente a una impresora Ethernet por TCP.
 
 El flujo normal es:
 
@@ -48,6 +48,8 @@ El flujo normal es:
 5. El historial guarda la información necesaria para consultar o reimprimir.
 
 La interfaz usa una actualización ligera cuando cambia un checkbox del catálogo para no reconstruir toda la navegación. El buscador, filtros, columnas y la barra de selección se mantienen en una fila transparente y centrada para la vista de laptop.
+
+La impresión Ethernet guarda el tipo de conexión, la IP y el puerto. El valor predeterminado es USB. En Ethernet, `printers.py` abre una conexión TCP al puerto configurado, normalmente 9100, y envía el payload ZPL o TSPL sin convertirlo. La pantalla de Configuración incluye **Probar conexión** para separar errores de red de errores de la plantilla. No se debe publicar el puerto RAW de la impresora en Internet; el acceso remoto debe resolverse con una VPN privada, Escritorio remoto o un agente local de impresión.
 
 ## 5. Base de datos
 
@@ -104,6 +106,8 @@ No se deben registrar contraseñas, credenciales ni información que no sea nece
 
 Los diseños aceptan variables como `{{sku}}`, `{{nombre}}`, `{{descripcion}}` y `{{folio}}`, además de las variables específicas del catálogo. El folio y la fecha de entrada son automáticos. Los diseños ZPL se previsualizan mediante Labelary; los diseños TSPL muestran los valores sin depender de Labelary.
 
+El editor permite cargar archivos `.zpl`, `.tspl`, `.prn` y `.txt`. Un `.prn` se interpreta como TSPL y debe contener un único comando `PRINT 1`, `PRINT 1,1` o `PRINT 1, 1`. Después de cargarlo, el usuario puede editar el código desde la misma ventana y guardar el diseño. Los botones de variables copian el token completo, por ejemplo `{{sku}}`; **Copiar todas** copia el conjunto disponible en una lista separada por saltos de línea.
+
 La etiqueta OCCMA utiliza producto, fecha de entrada, descripción, pedimento y piezas en el QR, separados por tabulaciones ASCII. El pedimento puede quedar vacío. Todas las copias del mismo producto conservan su folio.
 
 Antes de publicar una plantilla nueva hay que comprobar:
@@ -133,6 +137,8 @@ La publicación local se realiza en este orden:
 6. probar el instalador en un perfil limpio o máquina de validación;
 7. abrir la aplicación, cambiar entre Base de datos e Impresión y realizar una impresión de prueba;
 8. registrar el commit y la fecha de entrega.
+
+Para probar la nueva ruta Ethernet se deben ejecutar los casos automatizados de validación de IP, puerto, conexión y envío RAW, y además comprobar con una impresora real que el puerto configurado acepta el lenguaje de la plantilla. La prueba de conectividad no sustituye la prueba física de impresión.
 
 La entrega actual se distribuye sin firma digital y sin actualización automática. Si en el futuro se incorpora firma o actualización, debe documentarse el certificado, la custodia de claves, el canal de distribución y el procedimiento de reversión.
 
