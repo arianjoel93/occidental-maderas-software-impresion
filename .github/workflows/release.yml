@@ -58,4 +58,4 @@ jobs:
           generate_release_notes: true
           files: |
             dist-flet/OccidentalMaderas/**
-            dist-installer/Control_Impresion_Occidental_Maderas_Setup.exe
+            dist-installer/Control_Impresion_Occidental_de_Maderas_Derivados_Setup.exe

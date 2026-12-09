@@ -221,17 +221,17 @@ def render_docx(source: Path, output: Path, title: str):
 
 
 def main():
-    tech = DELIVERABLE / "03_manual_tecnico" / "Manual_Tecnico_Desarrollo_Occidental_Maderas_v1.1.0.md"
-    scope = DELIVERABLE / "04_alcance_y_condiciones" / "Alcance_y_condiciones_de_servicio_Occidental_Maderas_v1.1.0.md"
-    user_pdf = ROOT / "design" / "Manual_Usuario_Occidental_Maderas.pdf"
-    packaged_user_pdf = DELIVERABLE / "02_manual_usuario" / "Manual_Usuario_Occidental_Maderas_v1.1.0.pdf"
+    tech = DELIVERABLE / "03_manual_tecnico" / "Manual_Tecnico_Desarrollo_Occidental_de_Maderas_Derivados_v1.1.0.md"
+    scope = DELIVERABLE / "04_alcance_y_condiciones" / "Alcance_y_condiciones_de_servicio_Occidental_de_Maderas_Derivados_v1.1.0.md"
+    user_pdf = ROOT / "design" / "Manual_Usuario_Occidental_de_Maderas_Derivados.pdf"
+    packaged_user_pdf = DELIVERABLE / "02_manual_usuario" / "Manual_Usuario_Occidental_de_Maderas_Derivados_v1.1.0.pdf"
     if user_pdf.exists():
         packaged_user_pdf.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(user_pdf, packaged_user_pdf)
-    render_pdf(tech, DELIVERABLE / "03_manual_tecnico" / "Manual_Tecnico_Desarrollo_Occidental_Maderas_v1.1.0.pdf", "Manual técnico de desarrollo")
-    render_pdf(scope, DELIVERABLE / "04_alcance_y_condiciones" / "Alcance_y_condiciones_de_servicio_Occidental_Maderas_v1.1.0.pdf", "Alcance entregado y condiciones de servicio")
+    render_pdf(tech, DELIVERABLE / "03_manual_tecnico" / "Manual_Tecnico_Desarrollo_Occidental_de_Maderas_Derivados_v1.1.0.pdf", "Manual técnico de desarrollo")
+    render_pdf(scope, DELIVERABLE / "04_alcance_y_condiciones" / "Alcance_y_condiciones_de_servicio_Occidental_de_Maderas_Derivados_v1.1.0.pdf", "Alcance entregado y condiciones de servicio")
     try:
-        render_docx(scope, DELIVERABLE / "04_alcance_y_condiciones" / "Alcance_y_condiciones_de_servicio_Occidental_Maderas_v1.1.0.docx", "Alcance entregado y condiciones de servicio")
+        render_docx(scope, DELIVERABLE / "04_alcance_y_condiciones" / "Alcance_y_condiciones_de_servicio_Occidental_de_Maderas_Derivados_v1.1.0.docx", "Alcance entregado y condiciones de servicio")
     except ModuleNotFoundError as error:
         if error.name != "docx":
             raise

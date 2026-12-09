@@ -5,7 +5,7 @@ PUBLISHER = 'Corporación Tectronic S.A. de C.V.'
 SUPPORT_EMAIL = 'soporte@tectronic.mx'
 SUPPORT_PHONE = '+52 1 33 1940 6154'
 WHATSAPP_URL = 'https://wa.me/523319406154'
-MANUAL_FILE = 'Manual_Usuario_Occidental_Maderas.pdf'
+MANUAL_FILE = 'Manual_Usuario_Occidental_de_Maderas_Derivados.pdf'
 
 GUIDE = (
     ('Vista inicial', (

@@ -19,8 +19,8 @@ from reportlab.platypus import (
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUTS = [
-    ROOT / "design" / "Manual_Usuario_Occidental_Maderas.pdf",
-    ROOT / "occidental" / "resources" / "Manual_Usuario_Occidental_Maderas.pdf",
+    ROOT / "design" / "Manual_Usuario_Occidental_de_Maderas_Derivados.pdf",
+    ROOT / "occidental" / "resources" / "Manual_Usuario_Occidental_de_Maderas_Derivados.pdf",
 ]
 LOGO = ROOT / "occidental" / "resources" / "tapatia-madererias.png"
 
