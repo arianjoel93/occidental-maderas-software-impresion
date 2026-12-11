@@ -51,6 +51,8 @@ La pestaña **Ayuda** incluye guía rápida, solución de problemas, soporte de 
 
 El empaquetado genera una carpeta `dist-flet\OccidentalMaderas` (modo carpeta) para evitar descomprimir todo el programa en cada inicio y reducir el tiempo de apertura.
 
+El instalador de entrega usa una compilación offline que incluye el runtime de escritorio de Flet. Así, el primer arranque no depende de descargar componentes ni de la validación de certificados SSL del servidor.
+
 Consulta las [bases del proyecto](docs/bases-del-proyecto.md) para ver el contrato de los diseños y los folios. Ejecuta `python -m unittest discover -s tests -v` para verificar el núcleo de etiquetas.
 
 ## Instalador para Windows

@@ -23,6 +23,8 @@ Incluye:
 
 La aplicación está preparada para Windows 10 y Windows 11 de 64 bits. La impresora debe estar instalada previamente en Windows y contar con su controlador correspondiente.
 
+El instalador de esta entrega incluye el runtime de escritorio de Flet. La aplicación no necesita descargar componentes ni validar certificados SSL durante el primer arranque, por lo que puede instalarse en un servidor Windows sin salida a Internet.
+
 ## Datos y respaldos
 
 La base local se guarda en `%LOCALAPPDATA%\\Occidental Maderas\\etiquetas.sqlite3`. No elimine esa carpeta al actualizar. Antes de una reinstalación o cambio de equipo, respalde la base de datos y los archivos de configuración indicados en el manual técnico.

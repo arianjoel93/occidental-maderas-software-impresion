@@ -35,6 +35,8 @@ Este documento describe la solución entregada para el Control de impresión de 
 - `scripts/build_manual.py`: generación del manual de usuario PDF.
 - `installer/ControlImpresion.iss`: definición del instalador.
 
+El instalador entregado incluye el runtime de escritorio de Flet dentro del paquete. Esto evita que el primer arranque dependa de una descarga desde Internet y evita errores `SSL: CERTIFICATE_VERIFY_FAILED` en servidores Windows con certificados raíz o políticas de red restringidas.
+
 ## 4. Arquitectura y flujo
 
 La aplicación es de escritorio y trabaja localmente. Flet presenta la interfaz; los módulos de dominio validan y transforman los datos; SQLite conserva la información; la capa de impresoras entrega comandos RAW a la cola de Windows o directamente a una impresora Ethernet por TCP.

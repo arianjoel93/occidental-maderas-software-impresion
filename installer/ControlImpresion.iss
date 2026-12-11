@@ -4,6 +4,9 @@
 #ifndef AppVersion
 #define AppVersion "1.1.0"
 #endif
+#ifndef AppSourceDir
+#define AppSourceDir "..\dist-flet\OccidentalMaderas"
+#endif
 #define AppExe "OccidentalMaderas.exe"
 
 [Setup]
@@ -44,7 +47,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 
 [Files]
-Source: "..\dist-flet\OccidentalMaderas\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#AppSourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 #ifexist "..\dist-flet\catalogo-inicial.sqlite3"
 Source: "..\dist-flet\catalogo-inicial.sqlite3"; DestDir: "{localappdata}\Occidental Maderas"; DestName: "etiquetas.sqlite3"; Flags: onlyifdoesntexist uninsneveruninstall
 #endif
