@@ -19,8 +19,8 @@ GUIDE = (
     )),
     ('Configurar el equipo', (
         'En Configuración selecciona USB para usar una cola instalada en Windows; es la conexión predeterminada. Guarda el diseño predeterminado y el siguiente folio.',
-        'Para una impresora de red elige Ethernet, escribe la IP y el puerto RAW, normalmente 9100, y pulsa Probar conexión. Después guarda la configuración. La aplicación envía ZPL o TSPL directamente a esa dirección.',
-        'Si Ethernet no responde, revisa la IP fija, el puerto de impresión, la red local y el firewall. No publiques el puerto de la impresora directamente en Internet.',
+        'La aplicación imprime mediante una impresora USB instalada como cola de Windows. Selecciona la impresora detectada, confirma que esté conectada y guarda la configuración.',
+        'Si la impresora USB no responde, revisa el cable, la alimentación, el controlador y que la cola de Windows no esté pausada o desconectada.',
     )),
     ('Importar y consultar productos', (
         'En Base de datos abre ⋯ y elige Importar Excel o CSV cuando ya existan productos; si el catálogo está vacío, usa el botón verde principal. Para madera, el archivo usa Clase, Espesor, Ancho, Largo y Piezas.',
@@ -47,7 +47,7 @@ GUIDE = (
 TROUBLESHOOTING = (
     ('La impresora no aparece', 'Revisa la conexión y el controlador en Windows. Actualiza la lista en Configuración y guarda la cola correcta.'),
     ('El trabajo se envió pero no salió', 'Revisa la cola de Windows, el material y los avisos de la impresora. Comprueba si salió alguna copia antes de reenviar.'),
-    ('Ethernet no imprime', 'En Configuración pulsa Probar conexión. Si falla, confirma la IP, el puerto RAW 9100, que la computadora tenga acceso a la misma red y que la impresora acepte ZPL o TSPL por TCP.'),
+    ('La impresora USB no imprime', 'Confirma que esté encendida y conectada, que aparezca en Windows y que la cola no esté pausada. Desconecta y vuelve a conectar el cable USB si Windows no la detecta; después actualiza la lista de impresoras en Configuración.'),
     ('El QR no llena el formulario', 'Coloca el cursor en Producto. El lector debe emitir Tab entre Producto, Fecha de entrada, Descripción, No. Pedimento y Piezas. Comprueba que la fecha acepte DD/MM/AAAA.'),
     ('El pedimento aparece vacío', 'Captúralo en Preparar impresión y confirma el valor de la fila antes de imprimir.'),
     ('La vista previa no carga', 'Usa Reintentar y revisa la conexión a internet. La vista previa ZPL utiliza Labelary.'),

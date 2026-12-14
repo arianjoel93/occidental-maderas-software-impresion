@@ -27,7 +27,7 @@ Este documento describe la solución entregada para el Control de impresión de 
 - `occidental/labels.py`: modelos, validación, diseños, folios y generación de comandos.
 - `occidental/occma.py`: plantilla y reglas específicas de Occidental de Maderas & Derivados.
 - `occidental/labelary.py`: solicitud y renderizado de vistas previas ZPL.
-- `occidental/printers.py`: detección de colas Windows, validación de IP y puerto, prueba de conectividad y envío RAW por USB o Ethernet.
+- `occidental/printers.py`: detección de colas Windows y envío RAW mediante la impresora USB instalada.
 - `occidental/raw_printing.py`: envío de comandos RAW a Windows.
 - `occidental/backup_cli.py`: consulta, creación y restauración de respaldos.
 - `occidental/resources/`: logo, iconos, plantillas y manual integrado.
@@ -39,7 +39,7 @@ El instalador entregado incluye el runtime de escritorio de Flet dentro del paqu
 
 ## 4. Arquitectura y flujo
 
-La aplicación es de escritorio y trabaja localmente. Flet presenta la interfaz; los módulos de dominio validan y transforman los datos; SQLite conserva la información; la capa de impresoras entrega comandos RAW a la cola de Windows o directamente a una impresora Ethernet por TCP.
+La aplicación es de escritorio y trabaja localmente. Flet presenta la interfaz; los módulos de dominio validan y transforman los datos; SQLite conserva la información; la capa de impresoras entrega comandos RAW a la cola USB instalada en Windows.
 
 El flujo normal es:
 
@@ -51,7 +51,7 @@ El flujo normal es:
 
 La interfaz usa una actualización ligera cuando cambia un checkbox del catálogo para no reconstruir toda la navegación. El buscador, filtros, columnas y la barra de selección se mantienen en una fila transparente y centrada para la vista de laptop.
 
-La impresión Ethernet guarda el tipo de conexión, la IP y el puerto. El valor predeterminado es USB. En Ethernet, `printers.py` abre una conexión TCP al puerto configurado, normalmente 9100, y envía el payload ZPL o TSPL sin convertirlo. La pantalla de Configuración incluye **Probar conexión** para separar errores de red de errores de la plantilla. No se debe publicar el puerto RAW de la impresora en Internet; el acceso remoto debe resolverse con una VPN privada, Escritorio remoto o un agente local de impresión.
+La versión entregada usa exclusivamente una impresora USB instalada como cola de Windows. `printers.py` delega la entrega RAW al spooler de Windows y no abre sockets ni administra conexiones Ethernet. Antes de imprimir se comprueba que la cola siga disponible; la aplicación mantiene la gestión de la conexión en Windows para evitar aperturas y cierres intermitentes durante cada trabajo.
 
 ## 5. Base de datos
 
@@ -140,7 +140,7 @@ La publicación local se realiza en este orden:
 7. abrir la aplicación, cambiar entre Base de datos e Impresión y realizar una impresión de prueba;
 8. registrar el commit y la fecha de entrega.
 
-Para probar la nueva ruta Ethernet se deben ejecutar los casos automatizados de validación de IP, puerto, conexión y envío RAW, y además comprobar con una impresora real que el puerto configurado acepta el lenguaje de la plantilla. La prueba de conectividad no sustituye la prueba física de impresión.
+La prueba de impresión USB debe ejecutar los casos automatizados de envío RAW y comprobar con una impresora real que la cola instalada acepta el lenguaje de la plantilla. La validación de software no sustituye la prueba física de impresión.
 
 La entrega actual se distribuye sin firma digital y sin actualización automática. Si en el futuro se incorpora firma o actualización, debe documentarse el certificado, la custodia de claves, el canal de distribución y el procedimiento de reversión.
 

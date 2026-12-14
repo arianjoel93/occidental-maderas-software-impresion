@@ -40,13 +40,13 @@ INK = "1F1F1F"
 
 
 SCOPE_ROWS = [
-    ("Aplicación de escritorio", "Aplicación Windows 10/11 de 64 bits para operar el catálogo y preparar impresiones."),
+    ("Aplicación de escritorio", "Aplicación Windows 10/11 de 64 bits y Windows Server 2022 con Desktop Experience para operar el catálogo y preparar impresiones."),
     ("Catálogo o base de datos", "Importación Excel/CSV, búsqueda, filtros, columnas, paginación, selección, edición y eliminación."),
     ("Impresión por lote", "Selección de productos, copias, pedimento por lote o producto, folio y fecha automáticos."),
     ("Impresión manual", "Captura de los campos requeridos por el diseño configurado y acción directa Imprimir."),
     ("Vista previa e historial", "Vista previa de cada etiqueta del lote, historial de trabajos y reimpresión."),
     ("Diseños de etiqueta", "Carga y edición de ZPL, TSPL, PRN y TXT; variables copiables individualmente o con Copiar todas."),
-    ("Impresoras", "USB como opción predeterminada y Ethernet con IP, puerto RAW, normalmente 9100, y prueba de conexión."),
+    ("Impresoras", "Selección de una impresora USB instalada como cola de Windows y validación de su disponibilidad."),
     ("Persistencia y soporte", "SQLite local, foreign keys, migraciones versionadas, respaldos automáticos protegidos, logs estructurados y ayuda integrada."),
     ("Entrega documental", "Manual de usuario, manual técnico, alcance y condiciones de servicio, acta de aceptación e instalador Windows."),
 ]
@@ -60,7 +60,7 @@ CHECKS = [
     "La vista previa muestra la etiqueta y permite recorrer las etiquetas seleccionadas.",
     "La impresión manual muestra los campos requeridos por el diseño y permite imprimir.",
     "La impresión por lote permite configurar copias y pedimento y enviar el trabajo.",
-    "La impresora USB funciona en la cola instalada en Windows; Ethernet se valida con IP y puerto cuando aplique.",
+    "La impresión se realiza mediante la cola USB instalada en Windows; se valida que la impresora esté conectada y disponible.",
     "El historial permite consultar trabajos y solicitar una reimpresión.",
     "El cliente recibe y puede consultar los manuales, la ayuda y este documento.",
 ]
@@ -232,8 +232,8 @@ def build_docx():
 
     document.add_heading("4. Condiciones de la entrega", level=1)
     for text in (
-        "La versión entregada es para Windows 10/11 de 64 bits y utiliza una base SQLite local por perfil de Windows.",
-        "USB es la conexión predeterminada. Ethernet requiere que el equipo tenga acceso a la impresora, una IP válida y el puerto RAW configurado; normalmente se utiliza el puerto 9100.",
+        "La versión entregada es para Windows 10/11 de 64 bits y Windows Server 2022 con Desktop Experience; utiliza una base SQLite local por perfil de Windows.",
+        "La aplicación imprime únicamente mediante una impresora USB instalada como cola de Windows. La prueba de aceptación debe confirmar que la cola esté disponible y que el equipo pueda enviar una etiqueta.",
         "La aplicación se entrega sin firma digital y sin actualización automática integrada. Las futuras versiones se distribuirán mediante un nuevo instalador.",
         "La impresión física, la lectura del QR, el controlador, los consumibles y el comportamiento de la impresora deben validarse en el equipo del Cliente.",
         "Las nuevas funcionalidades, integraciones, reportes, flujos, hardware no contemplado o cambios estructurales se cotizan y autorizan por separado. Los detalles menores y correcciones que no cambien el comportamiento acordado se atienden conforme al alcance y condiciones de servicio.",
@@ -347,8 +347,8 @@ def build_pdf():
     story += [P("3. Alcance solicitado y entregado", "ActH1"), table([("Componente", "Resultado entregado")] + SCOPE_ROWS, [1.8 * inch, 5.2 * inch])]
     story += [P("4. Condiciones de la entrega", "ActH1")]
     for item in (
-        "La versión entregada es para Windows 10/11 de 64 bits y utiliza una base SQLite local por perfil de Windows.",
-        "USB es la conexión predeterminada. Ethernet requiere acceso a la impresora, una IP válida y el puerto RAW configurado; normalmente se utiliza el puerto 9100.",
+        "La versión entregada es para Windows 10/11 de 64 bits y Windows Server 2022 con Desktop Experience; utiliza una base SQLite local por perfil de Windows.",
+        "La aplicación imprime únicamente mediante una impresora USB instalada como cola de Windows. La prueba de aceptación debe confirmar que la cola esté disponible y que el equipo pueda enviar una etiqueta.",
         "La aplicación se entrega sin firma digital y sin actualización automática integrada. Las futuras versiones se distribuirán mediante un nuevo instalador.",
         "La impresión física, la lectura del QR, el controlador, los consumibles y el comportamiento de la impresora deben validarse en el equipo del Cliente.",
         "Las nuevas funcionalidades, integraciones, reportes, flujos, hardware no contemplado o cambios estructurales se cotizan y autorizan por separado.",

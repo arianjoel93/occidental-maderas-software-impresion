@@ -24,7 +24,7 @@ La entrega comprende:
 - impresión manual y por lote;
 - diseños de etiqueta configurables;
 - historial y reimpresión;
-- configuración de impresora USB o Ethernet, incluyendo IP, puerto y prueba de conexión;
+- configuración de una impresora USB instalada como cola de Windows y validación de disponibilidad;
 - carga y edición de diseños ZPL, TSPL y PRN, con variables copiables;
 - manual de usuario;
 - manual técnico de programación y operación;

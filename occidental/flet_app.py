@@ -24,8 +24,7 @@ from occidental.labels import (
 from occidental.labelary import label_size, preview_png
 from occidental.occma import CLIENT_NAME, FIELDS as OCCMA_FIELDS
 from occidental.printers import (
-    default_printer, ethernet_target, is_ethernet_target, list_printers, printer_port, submit,
-    test_ethernet,
+    default_printer, list_printers, printer_port, submit,
 )
 
 
@@ -1534,6 +1533,8 @@ class LabelApp:
         self.windows_default = default if default in self.windows_printers else None
 
     def printer_options(self, saved=None):
+        if isinstance(saved, str) and saved.upper().startswith('ETHERNET:'):
+            saved = None
         options = [ft.DropdownOption(key=name, text=f'{name} · Predeterminada de Windows'
                    if name == self.windows_default else name) for name in self.windows_printers]
         if saved and saved not in self.windows_printers:
@@ -1541,27 +1542,15 @@ class LabelApp:
         return options
 
     def configured_printer(self):
-        if self.store.setting('transport', 'USB').upper() == 'ETHERNET':
-            try:
-                return ethernet_target(self.store.setting('printer_ip'),
-                                       self.store.setting('printer_port', '9100'))
-            except ValueError:
-                return ''
-        return self.store.setting('printer')
+        printer = self.store.setting('printer', '')
+        return '' if printer.upper().startswith('ETHERNET:') else printer
 
     def settings(self):
         current = self.store.setting('printer')
-        saved_transport = self.store.setting('transport', 'USB').upper()
-        transport = compact_select(value=saved_transport if saved_transport in {'USB', 'ETHERNET'} else 'USB',
-                                   options=[option('USB'), ft.DropdownOption(key='ETHERNET', text='Ethernet')])
+        if isinstance(current, str) and current.upper().startswith('ETHERNET:'):
+            current = ''
         printers = compact_select(value=current or self.windows_default,
-                               options=self.printer_options(current))
-        printer_ip = ft.TextField(label='IP de la impresora', value=self.store.setting('printer_ip'),
-                                  **compact_field_style())
-        printer_port_box = ft.TextField(label='Puerto', value=self.store.setting('printer_port', '9100'),
-                                        width=112, keyboard_type=ft.KeyboardType.NUMBER,
-                                        **compact_field_style())
-        printer_ip.expand = True
+                                  options=self.printer_options(current))
         port = ft.Text('Buscando impresoras instaladas…', color=MUTED, size=13, expand=True)
         designs = self.store.designs()
         names = [record[0] for record in designs]
@@ -1573,16 +1562,6 @@ class LabelApp:
         port_icon = ft.Icon(ft.Icons.INFO_OUTLINE, color=ACCENT, size=19)
 
         async def update_port(_=None):
-            if transport.value == 'ETHERNET':
-                port_icon.name, port_icon.color = ft.Icons.INFO_OUTLINE, ACCENT
-                try:
-                    target = ethernet_target(printer_ip.value, printer_port_box.value)
-                    port.value = f'Conexión Ethernet configurada · {target.removeprefix("ETHERNET:")}'
-                    port_icon.name, port_icon.color = ft.Icons.CHECK_CIRCLE, NOTICES['success'][2]
-                except ValueError as exc:
-                    port.value = str(exc)
-                self.safe_update()
-                return
             selected = printers.value
             port_icon.name, port_icon.color = ft.Icons.INFO_OUTLINE, ACCENT
             if not selected:
@@ -1605,33 +1584,8 @@ class LabelApp:
             self.safe_update()
 
         printers.on_select = update_port
-        printer_ip.on_change = update_port
-        printer_port_box.on_change = update_port
-
-        def refresh_transport(_=None):
-            usb_row.visible = transport.value == 'USB'
-            ethernet_row.visible = transport.value == 'ETHERNET'
-            refresh_button.visible = transport.value == 'USB'
-            network_test_button.visible = transport.value == 'ETHERNET'
-            self.safe_update()
-            self.page.run_task(update_port)
-
-        async def test_network(_):
-            try:
-                target = await asyncio.to_thread(test_ethernet, printer_ip.value, printer_port_box.value)
-                port.value = f'Conexión comprobada · {target.removeprefix("ETHERNET:")}'
-                port_icon.name, port_icon.color = ft.Icons.CHECK_CIRCLE, NOTICES['success'][2]
-                self.notice('La impresora respondió en el puerto configurado.', heading='Conexión Ethernet comprobada')
-            except (OSError, ValueError) as exc:
-                port.value = str(exc)
-                port_icon.name, port_icon.color = ft.Icons.ERROR_OUTLINE, NOTICES['error'][2]
-                self.notice(str(exc), kind='error', heading='No se pudo conectar con la impresora')
-            self.safe_update()
 
         async def discover(_, *, quiet=False):
-            if transport.value == 'ETHERNET':
-                await update_port()
-                return
             try:
                 await self.load_printers()
                 if self.discover_printers is not discover or self.active_tab != 'Configuración':
@@ -1652,18 +1606,9 @@ class LabelApp:
                 value = (next_folio.value or '').strip()
                 if not value.isascii() or not value.isdecimal() or len(value) > 18:
                     raise ValueError('Escribe el siguiente folio como un número entero positivo.')
-                if transport.value == 'ETHERNET':
-                    target = ethernet_target(printer_ip.value, printer_port_box.value)
-                    stored_printer = target
-                    stored_ip = printer_ip.value.strip()
-                    stored_port = int(printer_port_box.value)
-                else:
-                    stored_printer = printers.value or ''
-                    stored_ip = self.store.setting('printer_ip')
-                    stored_port = int(self.store.setting('printer_port', '9100'))
+                stored_printer = printers.value or ''
                 self.store.save_settings(stored_printer, template.value or '', int(value),
-                                         transport=transport.value,
-                                         printer_ip=stored_ip, printer_port=stored_port)
+                                         transport='USB', printer_ip='', printer_port=9100)
                 self.notice('Se actualizaron la impresora, el diseño y el siguiente folio.',
                             heading='Configuración guardada')
                 self.navigate('Impresión')
@@ -1678,23 +1623,15 @@ class LabelApp:
                           vertical_alignment=ft.CrossAxisAlignment.CENTER, spacing=16)
 
         usb_row = setting_row('Impresora USB', printers)
-        ethernet_row = setting_row('Conexión Ethernet', ft.Row([printer_ip, printer_port_box], expand=True, spacing=8))
         refresh_button = icon_action(ft.Icons.REFRESH, 'Actualizar impresoras', discover)
-        network_test_button = action('Probar conexión', lambda event: self.page.run_task(test_network, event),
-                                     ft.Icons.WIFI_FIND, height=FIELD_HEIGHT)
-        transport.on_select = refresh_transport
-        usb_row.visible = transport.value == 'USB'
-        ethernet_row.visible = transport.value == 'ETHERNET'
-        refresh_button.visible = transport.value == 'USB'
+        refresh_button.visible = True
 
         form = form_column([
-            setting_row('Tipo de conexión', transport),
             usb_row,
-            ethernet_row,
             setting_row('Diseño predeterminado', template),
             setting_row('Siguiente folio', next_folio),
             ft.Divider(height=14, thickness=1, color=LINE),
-            ft.Row([port_icon, port, network_test_button, refresh_button], spacing=8),
+            ft.Row([port_icon, port, refresh_button], spacing=8),
             ft.Row([action('Guardar configuración', save, ft.Icons.SAVE_OUTLINED, primary=True)],
                    alignment=ft.MainAxisAlignment.CENTER),
         ], spacing=10)
@@ -1947,10 +1884,9 @@ class LabelApp:
             selected = printer.value
             self.close()
             try:
-                if not is_ethernet_target(selected):
-                    available = await asyncio.to_thread(list_printers)
-                    if selected not in {item['pPrinterName'] for item in available}:
-                        raise ValueError('La impresora elegida ya no está disponible.')
+                available = await asyncio.to_thread(list_printers)
+                if selected not in {item['pPrinterName'] for item in available}:
+                    raise ValueError('La impresora elegida ya no está disponible.')
                 job, payload = await asyncio.to_thread(self.store.prepare_reprint, entry.id, selected)
                 await self.spool_job(selected, job, payload, f'Folio {entry.folio}')
             except (OSError, sqlite3.Error, ValueError) as exc:
@@ -1978,16 +1914,10 @@ class LabelApp:
                     return
                 choices = self.windows_printers
                 saved = self.store.setting('printer')
-                if is_ethernet_target(entry.printer) or is_ethernet_target(saved):
-                    ethernet_saved = entry.printer if is_ethernet_target(entry.printer) else saved
-                    printer.options = [option(ethernet_saved)]
-                    printer.value = ethernet_saved
-                    status.value = f'Ethernet configurada · {ethernet_saved.removeprefix("ETHERNET:")}'
-                else:
-                    printer.options = self.printer_options()
-                    printer.value = next((name for name in (entry.printer, saved, self.windows_default)
-                                          if name in choices), choices[0] if choices else None)
-                    status.value = '' if choices else 'No hay impresoras disponibles.'
+                printer.options = self.printer_options()
+                printer.value = next((name for name in (entry.printer, saved, self.windows_default)
+                                      if name in choices), choices[0] if choices else None)
+                status.value = '' if choices else 'No hay impresoras disponibles.'
                 send.disabled = not printer.value
             except Exception:
                 status.value = 'No se pudieron consultar las impresoras de Windows.'
@@ -2060,12 +1990,6 @@ class LabelApp:
                 printer_message.value = 'Guarda una impresora en Configuración para poder imprimir.'
                 self.safe_update()
                 return
-            if is_ethernet_target(selected):
-                ready = True
-                printer_message.value = f'Ethernet configurada · {selected.removeprefix("ETHERNET:")}'
-                printer_message.visible = True
-                update_summary()
-                return
             try:
                 available = await asyncio.to_thread(list_printers)
             except Exception:
@@ -2087,10 +2011,9 @@ class LabelApp:
             self.busy = True
             self.close()
             try:
-                if not is_ethernet_target(selected):
-                    available = await asyncio.to_thread(list_printers)
-                    if selected not in {item['pPrinterName'] for item in available}:
-                        raise ValueError('La cola ya no está instalada. Selecciona otra en Configuración.')
+                available = await asyncio.to_thread(list_printers)
+                if selected not in {item['pPrinterName'] for item in available}:
+                    raise ValueError('La cola ya no está instalada. Selecciona otra en Configuración.')
                 first, last, payload, job = await asyncio.to_thread(
                     self.store.prepare_print_batch, entries, layout, printer=selected,
                 )

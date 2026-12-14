@@ -81,7 +81,7 @@ story.append(P("Aplicación de escritorio para seleccionar productos, preparar e
 story.append(Spacer(1, 0.25 * inch))
 story.append(P("Novedades de esta versión", "H1Brand"))
 story.append(P("La aplicación inicia con un paquete instalado en carpeta para reducir la espera del primer arranque. La vista de impresión conserva la última selección válida, ofrece navegación individual de etiquetas y mantiene separados los flujos de catálogo, impresión e historial.", "Callout"))
-story.append(Table([[P("Versión", "TableText"), P("1.1.0", "TableText")], [P("Empresa", "TableText"), P("Occidental de Maderas & Derivados", "TableText")], [P("Plataforma", "TableText"), P("Windows 10/11 · 64 bits", "TableText")]], colWidths=[1.3 * inch, 4.9 * inch], style=TableStyle([("BACKGROUND", (0, 0), (0, -1), WOOD), ("BOX", (0, 0), (-1, -1), 0.6, LINE), ("INNERGRID", (0, 0), (-1, -1), 0.3, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)])))
+story.append(Table([[P("Versión", "TableText"), P("1.1.0", "TableText")], [P("Empresa", "TableText"), P("Occidental de Maderas & Derivados", "TableText")], [P("Plataforma", "TableText"), P("Windows 10/11 · 64 bits · Windows Server 2022 Desktop Experience", "TableText")]], colWidths=[1.3 * inch, 4.9 * inch], style=TableStyle([("BACKGROUND", (0, 0), (0, -1), WOOD), ("BOX", (0, 0), (-1, -1), 0.6, LINE), ("INNERGRID", (0, 0), (-1, -1), 0.3, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)])))
 story.append(PageBreak())
 
 story.extend(section("1. Flujo de trabajo", "El flujo recomendado es seleccionar productos, revisar la etiqueta, preparar los datos y finalmente imprimir.", [
@@ -118,7 +118,7 @@ story.append(PageBreak())
 story.extend(section("5. Historial y configuración", "Estas secciones permiten comprobar trabajos anteriores y adaptar la aplicación al equipo.", [
     "Historial muestra las impresiones realizadas y permite reimprimir un trabajo sin volver a capturar todos sus datos.",
     "Configuración concentra impresora, formato, rutas y preferencias disponibles para el equipo. USB es la opción predeterminada y usa una cola instalada en Windows.",
-    "Para una impresora de red selecciona Ethernet, captura la IP y el puerto RAW, normalmente 9100, y pulsa Probar conexión. Guarda la configuración después de comprobar la conexión.",
+    "La impresión se realiza únicamente mediante una impresora USB instalada como cola de Windows. Selecciona la cola detectada y guarda la configuración.",
     "Si una impresora no aparece, confirme que esté instalada en Windows y que el controlador corresponda al modelo.",
 ]))
 story.extend(section("6. Diseños y variables", "La sección Diseños permite administrar plantillas ZPL y TSPL.", [

@@ -112,19 +112,18 @@ class GuiSmokeTest(unittest.TestCase):
         self.assertIn("action('Imprimir', continue_to_print", source)
         self.assertNotIn('Continuar a impresión', source)
 
-    def test_windows_printer_and_design_editor_support_ethernet_and_prn(self):
+    def test_windows_usb_printer_and_design_editor_support_prn(self):
         settings_source = inspect.getsource(LabelApp.settings)
         design_source = inspect.getsource(LabelApp.design_editor)
         prepare_source = inspect.getsource(LabelApp.prepare)
-        self.assertIn("key='ETHERNET'", settings_source)
-        self.assertIn('ethernet_target', settings_source)
-        self.assertIn('printer_ip', settings_source)
-        self.assertIn('printer_port', settings_source)
+        self.assertIn("'USB'", settings_source)
+        self.assertNotIn('Ethernet', settings_source)
+        self.assertNotIn('printer_port_box', settings_source)
         self.assertIn("'prn'", design_source)
         self.assertIn("path.suffix.lower() in {'.tspl', '.prn'}", design_source)
         self.assertIn('copy_variable', design_source)
         self.assertIn('copy_all', design_source)
-        self.assertIn('is_ethernet_target', prepare_source)
+        self.assertNotIn('is_ethernet_target', prepare_source)
 
     def test_history_reprint_and_batch_preview_navigation(self):
         history_source = inspect.getsource(LabelApp.history)

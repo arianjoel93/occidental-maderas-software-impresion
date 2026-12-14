@@ -2,7 +2,7 @@
 
 ## Paquete de entrega
 
-Este paquete corresponde a la versión 1.1.0 del Control de impresión de etiquetas para Occidental de Maderas & Derivados y Corporación Tectronic. Fue preparado el 9 de diciembre de 2026.
+Este paquete corresponde a la versión 1.1.0 del Control de impresión de etiquetas para Occidental de Maderas & Derivados y Corporación Tectronic. Fue actualizado el 14 de diciembre de 2026.
 
 Incluye:
 
@@ -21,7 +21,7 @@ Incluye:
 5. En **Base de datos**, importe o seleccione el catálogo autorizado.
 6. Realice una impresión de prueba con una etiqueta y una copia antes de imprimir un lote.
 
-La aplicación está preparada para Windows 10 y Windows 11 de 64 bits. La impresora debe estar instalada previamente en Windows y contar con su controlador correspondiente.
+La aplicación está preparada para Windows 10/11 de 64 bits y Windows Server 2022 con Desktop Experience. La impresora USB debe estar instalada previamente en Windows y contar con su controlador correspondiente.
 
 El instalador de esta entrega incluye el runtime de escritorio de Flet. La aplicación no necesita descargar componentes ni validar certificados SSL durante el primer arranque, por lo que puede instalarse en un servidor Windows sin salida a Internet.
 
